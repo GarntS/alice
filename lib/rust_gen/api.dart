@@ -30,8 +30,9 @@ Stream<BarSnapshot> watchBarSnapshots() =>
 Stream<PanelCommand?> watchPanelCommands() =>
     RustLib.instance.api.crateApiWatchPanelCommands();
 
-/// Stream the retained set of native bar Flutter view IDs. Subscribers receive
-/// the startup snapshot immediately, preventing secondary-view startup races.
+/// Stream the retained set of native bar presentations (view ID + generation).
+/// Subscribers receive the current snapshot immediately, preventing
+/// startup/view-registration races.
 Stream<BarViewLifecycle> watchBarViewLifecycle() =>
     RustLib.instance.api.crateApiWatchBarViewLifecycle();
 
@@ -253,22 +254,28 @@ class AliceUiConfig {
           battery == other.battery;
 }
 
-/// A command forwarded to Dart via `watch_panel_commands` whenever a panel
-/// should be shown. `view_id` identifies the Flutter view to render into.
+/// The current bar presentation set, forwarded to Dart through
+/// `watch_bar_view_lifecycle`.
+///
+/// `view_ids[i]` and `generations[i]` form the identity of one active bar. The
+/// generation is monotonic per presentation so that a reused view ID (the
+/// immortal implicit view) cannot route requests from a retired presentation.
 class BarViewLifecycle {
   final Int64List viewIds;
+  final Int64List generations;
 
-  const BarViewLifecycle({required this.viewIds});
+  const BarViewLifecycle({required this.viewIds, required this.generations});
 
   @override
-  int get hashCode => viewIds.hashCode;
+  int get hashCode => viewIds.hashCode ^ generations.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BarViewLifecycle &&
           runtimeType == other.runtimeType &&
-          viewIds == other.viewIds;
+          viewIds == other.viewIds &&
+          generations == other.generations;
 }
 
 /// Non-secret CalDAV settings needed to decide whether and how to render UI.

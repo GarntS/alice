@@ -1,0 +1,127 @@
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+
+** (probe:605908): WARNING **: 16:02:46.882: Using the software renderer. Not all features are supported. This is not recommended.
+
+To switch back to the default renderer, unset the FLUTTER_LINUX_RENDERER environment variable.
+[probe] fl_engine_new produced 0x569f4e472b60 with no view; no public start API exists
+[probe] starting steps (debug kernel, asserts enabled)
+[probe] STEP 1: create implicit view + engine (first view attachment)
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+
+** (probe:605908): WARNING **: 16:02:50.379: Using the software renderer. Not all features are supported. This is not recommended.
+
+To switch back to the default renderer, unset the FLUTTER_LINUX_RENDERER environment variable.
+
+(probe:605908): Atk-CRITICAL **: 16:02:50.379: atk_socket_embed: assertion 'plug_id != NULL' failed
+The Dart VM service is listening on http://127.0.0.1:35655/z0Lkx7evLuA=/
+Gdk-Message: 16:02:50.444: Unable to load  from the cursor theme
+[probe] created implicit view window=implicit view_id=0
+[probe] engine=0x569f4e472b60 implicit_view_id=0
+PROBE dart main started
+PROBE build count=1 views=[0]
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 1 views=[0]
+PROBE heartbeat 2 views=[0]
+[probe] STEP 2: add secondary (non-implicit) view
+PROBE metrics-changed count=2
+
+(probe:605908): Atk-CRITICAL **: 16:02:53.307: atk_socket_embed: assertion 'plug_id != NULL' failed
+PROBE metrics-changed count=2
+Gdk-Message: 16:02:53.308: Unable to load  from the cursor theme
+[probe] created secondary view window=secondary view_id=1
+PROBE build count=2 views=[0, 1]
+[probe] FIRST-FRAME secondary view_id=1
+PROBE metrics-changed count=2
+PROBE build count=2 views=[0, 1]
+
+** (probe:605908): WARNING **: 16:02:53.428: Timed out waiting for software frame of size 636x773 (have 320x120)
+PROBE metrics-changed count=2
+PROBE build count=2 views=[0, 1]
+PROBE heartbeat 3 views=[0, 1]
+PROBE heartbeat 4 views=[0, 1]
+PROBE heartbeat 5 views=[0, 1]
+[probe] STEP 3: destroy secondary view
+PROBE metrics-changed count=1
+[probe] secondary destroyed; implicit view id=0
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 6 views=[0]
+PROBE heartbeat 7 views=[0]
+PROBE heartbeat 8 views=[0]
+[probe] STEP 4: hide implicit window (begin zero mapped outputs)
+PROBE heartbeat 9 views=[0]
+PROBE heartbeat 10 views=[0]
+PROBE heartbeat 11 views=[0]
+[probe] STEP 5: still hidden (holding zero mapped outputs)
+PROBE heartbeat 12 views=[0]
+PROBE heartbeat 13 views=[0]
+PROBE heartbeat 14 views=[0]
+[probe] STEP 6: still hidden (holding zero mapped outputs)
+PROBE heartbeat 15 views=[0]
+PROBE heartbeat 16 views=[0]
+PROBE heartbeat 17 views=[0]
+[probe] STEP 7: show implicit window again
+PROBE metrics-changed count=1
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 18 views=[0]
+PROBE heartbeat 19 views=[0]
+PROBE heartbeat 20 views=[0]
+[probe] STEP 8: add fresh secondary view after zero-output period
+PROBE metrics-changed count=2
+
+(probe:605908): Atk-CRITICAL **: 16:03:11.306: atk_socket_embed: assertion 'plug_id != NULL' failed
+PROBE metrics-changed count=2
+Gdk-Message: 16:03:11.307: Unable to load  from the cursor theme
+[probe] created secondary view window=fresh-control view_id=2
+PROBE build count=2 views=[0, 2]
+[probe] FIRST-FRAME fresh-control view_id=2
+PROBE metrics-changed count=2
+PROBE build count=2 views=[0, 2]
+
+** (probe:605908): WARNING **: 16:03:11.428: Timed out waiting for software frame of size 636x773 (have 320x120)
+PROBE metrics-changed count=2
+PROBE build count=2 views=[0, 2]
+PROBE heartbeat 21 views=[0, 2]
+PROBE heartbeat 22 views=[0, 2]
+PROBE heartbeat 23 views=[0, 2]
+[probe] STEP 9: destroy implicit view host window (final-view destruction)
+embedder.cc (2615): 'FlutterEngineRemoveView' returned 'kInvalidArguments'. Remove view info was invalid. The implicit view cannot be removed.
+PROBE metrics-changed count=2
+PROBE build count=2 views=[0, 2]
+
+** (probe:605908): WARNING **: 16:03:14.409: Timed out waiting for software frame of size 1276x773 (have 320x120)
+PROBE heartbeat 24 views=[0, 2]
+PROBE heartbeat 25 views=[0, 2]
+PROBE heartbeat 26 views=[0, 2]
+[probe] STEP 10: add a fresh view after implicit destruction (engine reuse)
+PROBE metrics-changed count=3
+
+(probe:605908): Atk-CRITICAL **: 16:03:17.307: atk_socket_embed: assertion 'plug_id != NULL' failed
+PROBE metrics-changed count=3
+Gdk-Message: 16:03:17.309: Unable to load  from the cursor theme
+[probe] created secondary view window=after-implicit view_id=3
+PROBE build count=3 views=[0, 2, 3]
+[probe] FIRST-FRAME after-implicit view_id=3
+PROBE metrics-changed count=3
+PROBE build count=3 views=[0, 2, 3]
+
+** (probe:605908): WARNING **: 16:03:17.431: Timed out waiting for software frame of size 636x773 (have 320x120)
+PROBE metrics-changed count=3
+PROBE build count=3 views=[0, 2, 3]
+PROBE heartbeat 27 views=[0, 2, 3]
+
+** (probe:605908): WARNING **: 16:03:17.535: Timed out waiting for software frame of size 636x773 (have 320x120)
+
+** (probe:605908): WARNING **: 16:03:17.648: Timed out waiting for software frame of size 636x773 (have 320x120)
+
+** (probe:605908): WARNING **: 16:03:17.752: Timed out waiting for software frame of size 636x773 (have 320x120)
+PROBE heartbeat 28 views=[0, 2, 3]
+PROBE heartbeat 29 views=[0, 2, 3]
+[probe] STEP 11: exit main loop
+[probe] main loop finished

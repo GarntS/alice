@@ -161,6 +161,7 @@ class AlicePlatform {
     final data = await _methodChannel
         .invokeMapMethod<String, dynamic>('resolveTrayAnchor', {
           'viewId': anchor.sourceViewId,
+          'sourceGeneration': anchor.sourceGeneration,
           'x': anchor.globalPosition.dx,
           'y': anchor.globalPosition.dy,
         });
@@ -171,6 +172,7 @@ class AlicePlatform {
   Future<void> showPanel(
     String panelId, {
     int sourceViewId = 0,
+    int sourceGeneration = 0,
     int requestId = 0,
     required double anchorX,
     required double anchorY,
@@ -184,6 +186,7 @@ class AlicePlatform {
       'panelId': panelId,
       'requestId': requestId,
       'sourceViewId': sourceViewId,
+      'sourceGeneration': sourceGeneration,
       'anchorX': anchorX,
       'anchorY': anchorY,
       'alignment': alignment,

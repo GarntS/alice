@@ -1,0 +1,42 @@
+warning: Git tree '/mnt/chinesium/code/alice' is dirty
+alice dev shell ready
+  flutter: /nix/store/4yfg0rncqxm9d6fyxy9y3c00vfcard2k-flutter-wrapped-3.47.0-sdk-links/bin/flutter
+  clang++: /nix/store/xy32w323i90dlgscl5zbac0dyvgk7lig-clang-wrapper-21.1.8/bin/clang++
+  pkg-config: /nix/store/0v0raqk1qw5g2a21km4xa1hwhaq4s976-pkg-config-wrapper-0.29.2/bin/pkg-config
+  flutter_rust_bridge_codegen: /nix/store/djmhv0h0nmyj3y8kg0vlizfva4l1cvbq-flutter_rust_bridge_codegen-2.12.0/bin/flutter_rust_bridge_codegen
+** Message: 17:12:42.355: Alice session hold acquired
+** Message: 17:12:47.142: Alice monitor added: 0x55555c4c5fe0
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+
+** (com.example.alice:715256): WARNING **: 17:12:47.464: Using the software renderer. Not all features are supported. This is not recommended.
+
+To switch back to the default renderer, unset the FLUTTER_LINUX_RENDERER environment variable.
+** Message: 17:12:47.465: Alice session created (engine=0x55555c486ab0 layer_shell=1)
+The Dart VM service is listening on http://127.0.0.1:45689/vAwGwSemLak=/
+Gdk-Message: 17:12:47.520: Unable to load  from the cursor theme
+** Message: 17:12:47.520: Alice engine started (implicit view id=0)
+** Message: 17:12:47.520: Alice implicit bar bound (view=0 generation=1 monitor=0x55555c4c5fe0)
+RUNNER-PROBE dart started
+RUNNER-PROBE heartbeat 1 views=[0]
+RUNNER-PROBE heartbeat 2 views=[0]
+RUNNER-PROBE heartbeat 3 views=[0]
+RUNNER-PROBE initial anchor accepted gen=1 screen=10.0,10.0 sourceGeneration=1
+** Message: 17:12:51.148: Alice monitor removed: 0x55555c4c5fe0
+RUNNER-PROBE metrics-changed count=1
+RUNNER-PROBE heartbeat 4 views=[0]
+RUNNER-PROBE heartbeat 5 views=[0]
+RUNNER-PROBE showPanel rejected gen=1 code=panel_show_failed
+RUNNER-PROBE heartbeat 6 views=[0]
+RUNNER-PROBE heartbeat 7 views=[0]
+RUNNER-PROBE heartbeat 8 views=[0]
+RUNNER-PROBE heartbeat 9 views=[0]
+RUNNER-PROBE heartbeat 10 views=[0]
+RUNNER-PROBE heartbeat 11 views=[0]
+RUNNER-PROBE heartbeat 12 views=[0]
+RUNNER-PROBE heartbeat 13 views=[0]
+RUNNER-PROBE requesting explicit quit
+RUNNER-PROBE heartbeat 14 views=[0]
+** Message: 17:13:01.566: Alice explicit shutdown requested (outputs=0)
+** Message: 17:13:01.566: Alice session hold released

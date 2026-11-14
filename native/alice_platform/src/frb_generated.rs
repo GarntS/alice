@@ -27,7 +27,7 @@
 // Section: imports
 
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -1129,8 +1129,10 @@ impl SseDecode for crate::api::BarViewLifecycle {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_viewIds = <Vec<i64>>::sse_decode(deserializer);
+        let mut var_generations = <Vec<i64>>::sse_decode(deserializer);
         return crate::api::BarViewLifecycle {
             view_ids: var_viewIds,
+            generations: var_generations,
         };
     }
 }
@@ -2733,7 +2735,11 @@ impl flutter_rust_bridge::IntoIntoDart<crate::state::BarSnapshot> for crate::sta
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::BarViewLifecycle {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.view_ids.into_into_dart().into_dart()].into_dart()
+        [
+            self.view_ids.into_into_dart().into_dart(),
+            self.generations.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::BarViewLifecycle {}
@@ -4074,6 +4080,7 @@ impl SseEncode for crate::api::BarViewLifecycle {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<i64>>::sse_encode(self.view_ids, serializer);
+        <Vec<i64>>::sse_encode(self.generations, serializer);
     }
 }
 
@@ -5269,7 +5276,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -5293,7 +5300,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

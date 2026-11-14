@@ -1,0 +1,197 @@
+[rebind] STEP 1: implicit layer bar on monitor 0
+[rebind] startup: monitor count=2
+[rebind] startup: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] startup: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+
+** (rebind_probe:632680): WARNING **: 16:19:33.362: Using the software renderer. Not all features are supported. This is not recommended.
+
+To switch back to the default renderer, unset the FLUTTER_LINUX_RENDERER environment variable.
+
+(rebind_probe:632680): Atk-CRITICAL **: 16:19:33.362: atk_socket_embed: assertion 'plug_id != NULL' failed
+The Dart VM service is listening on http://127.0.0.1:43849/_Y3EWldFUV4=/
+Gdk-Message: 16:19:33.428: Unable to load  from the cursor theme
+[rebind] attached implicit view_id=0
+[rebind] engine=0x5668fc00f740
+PROBE dart main started
+PROBE build count=1 views=[0]
+[rebind] FIRST-FRAME implicit view_id=0
+PROBE heartbeat 1 views=[0]
+PROBE heartbeat 2 views=[0]
+[rebind] STEP 2: secondary layer bar on monitor 1
+[rebind] before secondary: monitor count=2
+[rebind] before secondary: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] before secondary: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+PROBE metrics-changed count=2
+
+(rebind_probe:632680): Atk-CRITICAL **: 16:19:36.310: atk_socket_embed: assertion 'plug_id != NULL' failed
+PROBE metrics-changed count=2
+Gdk-Message: 16:19:36.311: Unable to load  from the cursor theme
+[rebind] attached secondary view_id=1
+PROBE build count=2 views=[0, 1]
+[rebind] FIRST-FRAME secondary view_id=1
+PROBE heartbeat 3 views=[0, 1]
+PROBE heartbeat 4 views=[0, 1]
+PROBE heartbeat 5 views=[0, 1]
+[rebind] STEP 3: disable second output while both bars are mapped
+[rebind] before disable: monitor count=2
+[rebind] before disable: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] before disable: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] swaymsg output HEADLESS-2 disable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] after disable: monitor count=2
+[rebind] after disable: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] after disable: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] retiring secondary bar window after output loss
+PROBE metrics-changed count=1
+[rebind] after secondary retirement: implicit window allocation=1280x200 mapped=1
+[rebind] SIGNAL monitor-removed 0x5668fbf66490
+[rebind] after monitor-removed: monitor count=1
+[rebind] after monitor-removed: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 6 views=[0]
+PROBE heartbeat 7 views=[0]
+PROBE heartbeat 8 views=[0]
+[rebind] STEP 4: re-enable output, retarget implicit host while mapped
+[rebind] swaymsg output HEADLESS-2 enable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] after enable: monitor count=1
+[rebind] after enable: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] waiting for re-enabled monitor geometry (retry 1)
+[rebind] SIGNAL monitor-added 0x5668fbf66490
+[rebind] after monitor-added: monitor count=2
+[rebind] after monitor-added: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] after monitor-added: monitor[1]=0x5668fbf66490 model=(null) primary=0 geometry=0x0+0+0
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 9 views=[0]
+PROBE heartbeat 10 views=[0]
+PROBE heartbeat 11 views=[0]
+[rebind] STEP 4: re-enable output, retarget implicit host while mapped
+[rebind] swaymsg output HEADLESS-2 enable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] after enable: monitor count=2
+[rebind] after enable: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] after enable: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] retargeting implicit host to monitor=0x5668fbf66490 geometry=1920x1080
+[rebind] after retarget to monitor 1: implicit window allocation=1280x200 mapped=1
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+
+** (rebind_probe:632680): WARNING **: 16:19:45.415: Timed out waiting for software frame of size 1920x44 (have 1280x200)
+PROBE heartbeat 12 views=[0]
+PROBE heartbeat 13 views=[0]
+PROBE heartbeat 14 views=[0]
+[rebind] STEP 5: retarget implicit host back to monitor 0 while mapped
+[rebind] before retarget back: monitor count=2
+[rebind] before retarget back: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] before retarget back: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] retargeting implicit host back to monitor=0x5668fbf5b0e0 geometry=1280x800
+[rebind] after retarget to monitor 0: implicit window allocation=1920x44 mapped=1
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+
+** (rebind_probe:632680): WARNING **: 16:19:48.407: Timed out waiting for software frame of size 1280x44 (have 1280x200)
+PROBE heartbeat 15 views=[0]
+PROBE heartbeat 16 views=[0]
+PROBE heartbeat 17 views=[0]
+[rebind] STEP 6: hide implicit host (zero mapped outputs)
+[rebind] before hide: monitor count=2
+[rebind] before hide: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] before hide: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] after hide: implicit window allocation=1x1 mapped=0
+PROBE heartbeat 18 views=[0]
+PROBE heartbeat 19 views=[0]
+PROBE heartbeat 20 views=[0]
+[rebind] STEP 7: disable second output while host is hidden
+[rebind] swaymsg output HEADLESS-2 disable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] outputs disabled: monitor count=2
+[rebind] outputs disabled: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] outputs disabled: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] SIGNAL monitor-removed 0x5668fbf66490
+[rebind] after monitor-removed: monitor count=1
+[rebind] after monitor-removed: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 21 views=[0]
+PROBE heartbeat 22 views=[0]
+PROBE heartbeat 23 views=[0]
+[rebind] STEP 8: re-enable output, retarget while hidden, then show
+[rebind] swaymsg output HEADLESS-2 enable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] outputs enabled: monitor count=1
+[rebind] outputs enabled: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] waiting for re-enabled monitor geometry for hidden retarget (retry 1)
+[rebind] SIGNAL monitor-added 0x5668fbf66490
+[rebind] after monitor-added: monitor count=2
+[rebind] after monitor-added: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] after monitor-added: monitor[1]=0x5668fbf66490 model=(null) primary=0 geometry=0x0+0+0
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+PROBE heartbeat 24 views=[0]
+PROBE heartbeat 25 views=[0]
+PROBE heartbeat 26 views=[0]
+[rebind] STEP 8: re-enable output, retarget while hidden, then show
+[rebind] swaymsg output HEADLESS-2 enable
+[
+  {
+    "success": true
+  }
+]
+[rebind] swaymsg status=0
+[rebind] outputs enabled: monitor count=2
+[rebind] outputs enabled: monitor[0]=0x5668fbf5b0e0 model=Unknown primary=0 geometry=1280x800+0+0
+[rebind] outputs enabled: monitor[1]=0x5668fbf66490 model=Unknown primary=0 geometry=1920x1080+1280+0
+[rebind] after hidden retarget: implicit window allocation=1x1 mapped=0
+[rebind] after show: implicit window allocation=1x1 mapped=1
+[rebind] implicit host shown again
+PROBE metrics-changed count=1
+PROBE build count=1 views=[0]
+
+** (rebind_probe:632680): WARNING **: 16:20:00.412: Timed out waiting for software frame of size 1920x44 (have 1280x200)
+PROBE heartbeat 27 views=[0]
+PROBE heartbeat 28 views=[0]
+PROBE heartbeat 29 views=[0]
+[rebind] STEP 9: add a fresh secondary view on monitor 0
+PROBE metrics-changed count=2
+
+(rebind_probe:632680): Atk-CRITICAL **: 16:20:03.308: atk_socket_embed: assertion 'plug_id != NULL' failed
+PROBE metrics-changed count=2
+Gdk-Message: 16:20:03.308: Unable to load  from the cursor theme
+[rebind] attached post-rebind view_id=2
+PROBE build count=2 views=[0, 2]
+[rebind] FIRST-FRAME post-rebind view_id=2
+PROBE heartbeat 30 views=[0, 2]
+PROBE heartbeat 31 views=[0, 2]
+PROBE heartbeat 32 views=[0, 2]
+[rebind] STEP 10: exit
+[rebind] done

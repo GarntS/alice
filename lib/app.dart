@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'alice_config.dart';
+import 'bar_presentation_scope.dart';
 import 'rust_gen/bluetooth/prompt.dart';
 import 'rust_gen/caldav/models.dart';
 import 'rust_gen/state.dart';
@@ -44,6 +45,38 @@ bool applyPanelCommandToViewMap(
   return true;
 }
 
+/// Builds the current `(viewId -> generation)` presentation map from a native
+/// lifecycle event. Malformed or non-positive generations are dropped so they
+/// can never be published as routable bars.
+@visibleForTesting
+Map<int, int> barPresentationsFromLifecycle(frb.BarViewLifecycle lifecycle) {
+  final ids = lifecycle.viewIds;
+  final generations = lifecycle.generations;
+  final count = ids.length < generations.length
+      ? ids.length
+      : generations.length;
+  final presentations = <int, int>{};
+  for (var index = 0; index < count; index++) {
+    final generation = generations[index].toInt();
+    if (generation <= 0) continue;
+    presentations[ids[index].toInt()] = generation;
+  }
+  return presentations;
+}
+
+/// Whether an open panel must be closed because its source presentation was
+/// retired or replaced by a new generation on the same view ID.
+@visibleForTesting
+bool panelSourceIsStale(PanelAnchor? anchor, Map<int, int> presentations) {
+  if (anchor == null) return false;
+  // Generation 0 anchors originate inside panel views; their source view ID is
+  // a panel view, not a published bar, and is validated natively.
+  if (anchor.sourceGeneration == 0) return false;
+  final current = presentations[anchor.sourceViewId];
+  if (current == null) return true;
+  return current != anchor.sourceGeneration;
+}
+
 class AliceApp extends StatefulWidget {
   const AliceApp({super.key});
 
@@ -71,7 +104,7 @@ class _AliceAppState extends State<AliceApp> {
   late final NotificationPopupState _notificationPopupState;
   int? _notificationPopupViewId;
   int _viewCount = 0;
-  Set<int> _barViewIds = const {};
+  Map<int, int> _barPresentations = const {};
 
   @override
   void initState() {
@@ -86,10 +119,13 @@ class _AliceAppState extends State<AliceApp> {
     _loadConfig();
 
     _barViewSubscription = frb.watchBarViewLifecycle().listen((lifecycle) {
-      if (mounted) {
-        setState(
-          () => _barViewIds = lifecycle.viewIds.map((id) => id.toInt()).toSet(),
-        );
+      if (!mounted) return;
+      final presentations = barPresentationsFromLifecycle(lifecycle);
+      setState(() => _barPresentations = presentations);
+      // Backstop for a lost native dismissal: never keep source-specific open
+      // feedback for a presentation that is gone or replaced.
+      if (panelSourceIsStale(_panelController.anchor, presentations)) {
+        _panelController.close();
       }
     }, onError: (_, _) {});
 
@@ -166,6 +202,7 @@ class _AliceAppState extends State<AliceApp> {
           .showPanel(
             panelId,
             sourceViewId: anchor.sourceViewId,
+            sourceGeneration: anchor.sourceGeneration,
             requestId: requestId,
             anchorX: anchor.globalPosition.dx,
             anchorY: anchor.globalPosition.dy,
@@ -376,25 +413,28 @@ class _AliceAppState extends State<AliceApp> {
     super.dispose();
   }
 
-  Widget _buildBar() {
-    return MaterialApp(
-      title: 'alice',
-      debugShowCheckedModeBanner: false,
-      themeMode: _config.themeMode,
-      theme: _lightTheme,
-      darkTheme: _darkTheme,
-      home: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: AliceIconTheme(
-          config: _config,
-          child: TopBar(
+  Widget _buildBar(int generation) {
+    return BarPresentationScope(
+      generation: generation,
+      child: MaterialApp(
+        title: 'alice',
+        debugShowCheckedModeBanner: false,
+        themeMode: _config.themeMode,
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        home: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: AliceIconTheme(
             config: _config,
-            snapshotState: _snapshotState,
-            panelController: _panelController,
-            onWorkspaceTap: _handleWorkspaceFocus,
-            onTrayItemTap: _handleTrayActivate,
-            onTrayInput: _trayMenuController.handle,
-            onBackgroundTap: _closePanel,
+            child: TopBar(
+              config: _config,
+              snapshotState: _snapshotState,
+              panelController: _panelController,
+              onWorkspaceTap: _handleWorkspaceFocus,
+              onTrayItemTap: _handleTrayActivate,
+              onTrayInput: _trayMenuController.handle,
+              onBackgroundTap: _closePanel,
+            ),
           ),
         ),
       ),
@@ -478,8 +518,9 @@ class _AliceAppState extends State<AliceApp> {
     final views = WidgetsBinding.instance.platformDispatcher.views.toList();
     return ViewCollection(
       views: views.map((v) {
-        final child = _barViewIds.contains(v.viewId)
-            ? _buildBar()
+        final generation = _barPresentations[v.viewId];
+        final child = generation != null
+            ? _buildBar(generation)
             : v.viewId == _notificationPopupViewId
             ? _buildNotificationPopups()
             : _viewPanelMap.containsKey(v.viewId)

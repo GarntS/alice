@@ -131,10 +131,15 @@ pub fn init_app() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
-/// A command forwarded to Dart via `watch_panel_commands` whenever a panel
-/// should be shown. `view_id` identifies the Flutter view to render into.
+/// The current bar presentation set, forwarded to Dart through
+/// `watch_bar_view_lifecycle`.
+///
+/// `view_ids[i]` and `generations[i]` form the identity of one active bar. The
+/// generation is monotonic per presentation so that a reused view ID (the
+/// immortal implicit view) cannot route requests from a retired presentation.
 pub struct BarViewLifecycle {
     pub view_ids: Vec<i64>,
+    pub generations: Vec<i64>,
 }
 
 pub struct PanelCommand {
@@ -176,8 +181,9 @@ pub fn watch_panel_commands(
     Ok(())
 }
 
-/// Stream the retained set of native bar Flutter view IDs. Subscribers receive
-/// the startup snapshot immediately, preventing secondary-view startup races.
+/// Stream the retained set of native bar presentations (view ID + generation).
+/// Subscribers receive the current snapshot immediately, preventing
+/// startup/view-registration races.
 pub fn watch_bar_view_lifecycle(
     sink: crate::frb_generated::StreamSink<BarViewLifecycle>,
 ) -> anyhow::Result<()> {

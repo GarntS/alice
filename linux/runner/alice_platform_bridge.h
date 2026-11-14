@@ -32,8 +32,17 @@ void alice_notify_panel_show(uint32_t request_id,
  */
 void alice_notify_panel_hide(uint32_t request_id, const char* panel_id, int64_t view_id);
 
-/** Replace the retained snapshot of native bar Flutter view IDs. */
-void alice_set_bar_view_ids(const int64_t* view_ids, size_t count);
+/**
+ * Replace the retained snapshot of current bar presentations.
+ *
+ * Each entry is an identity pair: the native Flutter view ID and the monotonic
+ * presentation generation. Generations let routing reject requests from a
+ * retired presentation even when the view ID is reused (which the immortal
+ * implicit view requires). Non-positive generations are dropped.
+ */
+void alice_set_bar_presentations(const int64_t* view_ids,
+                                 const int64_t* generations,
+                                 size_t count);
 
 #ifdef __cplusplus
 }

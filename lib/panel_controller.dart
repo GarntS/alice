@@ -32,12 +32,22 @@ class PanelAnchor {
     required this.globalPosition,
     required this.alignment,
     this.sourceViewId = 0,
+    this.sourceGeneration = 0,
   });
 
   /// Native bar view that produced this output-local anchor.
   final int sourceViewId;
+
+  /// Presentation generation of [sourceViewId]. 0 for anchors created outside
+  /// a bar view (native resolves those through the panel's source bar).
+  final int sourceGeneration;
   final Offset globalPosition;
   final PanelAlignment alignment;
+
+  /// Whether both anchors address the same native presentation identity.
+  bool isSamePresentation(PanelAnchor other) =>
+      other.sourceViewId == sourceViewId &&
+      other.sourceGeneration == sourceGeneration;
 }
 
 class PanelController extends ChangeNotifier {
@@ -55,6 +65,7 @@ class PanelController extends ChangeNotifier {
   AlicePanel? get openPanel => _openPanel;
   PanelAnchor? get anchor => _anchor;
   int? get sourceViewId => _anchor?.sourceViewId;
+  int? get sourceGeneration => _anchor?.sourceGeneration;
 
   ValueListenable<bool> get mediaOpen => openListenable(AlicePanel.media);
   ValueListenable<bool> get bluetoothOpen =>
@@ -82,7 +93,9 @@ class PanelController extends ChangeNotifier {
     final previous = _openPanel;
     _lastClosedRequestId = _requestId;
     _requestId++;
-    if (_openPanel == panel && _anchor?.sourceViewId == anchor.sourceViewId) {
+    if (_openPanel == panel &&
+        _anchor != null &&
+        _anchor!.isSamePresentation(anchor)) {
       _openPanel = null;
       _anchor = null;
       _notifyGranular(previous, null);

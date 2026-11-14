@@ -1084,9 +1084,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BarViewLifecycle dco_decode_bar_view_lifecycle(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return BarViewLifecycle(viewIds: dco_decode_list_prim_i_64_strict(arr[0]));
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return BarViewLifecycle(
+      viewIds: dco_decode_list_prim_i_64_strict(arr[0]),
+      generations: dco_decode_list_prim_i_64_strict(arr[1]),
+    );
   }
 
   @protected
@@ -2326,7 +2329,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BarViewLifecycle sse_decode_bar_view_lifecycle(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_viewIds = sse_decode_list_prim_i_64_strict(deserializer);
-    return BarViewLifecycle(viewIds: var_viewIds);
+    var var_generations = sse_decode_list_prim_i_64_strict(deserializer);
+    return BarViewLifecycle(viewIds: var_viewIds, generations: var_generations);
   }
 
   @protected
@@ -3944,6 +3948,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_i_64_strict(self.viewIds, serializer);
+    sse_encode_list_prim_i_64_strict(self.generations, serializer);
   }
 
   @protected

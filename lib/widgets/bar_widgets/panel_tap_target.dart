@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../bar_presentation_scope.dart';
 import '../../panel_controller.dart';
 
 class TopBarPanelTapTarget extends StatefulWidget {
@@ -37,6 +38,7 @@ class _TopBarPanelTapTargetState extends State<TopBarPanelTapTarget> {
         globalPosition: Offset.zero,
         alignment: widget.alignment,
         sourceViewId: View.of(context).viewId,
+        sourceGeneration: BarPresentationScope.generationOf(context),
       );
     }
 
@@ -50,6 +52,7 @@ class _TopBarPanelTapTargetState extends State<TopBarPanelTapTarget> {
       globalPosition: Offset(anchorX, anchorY),
       alignment: widget.alignment,
       sourceViewId: View.of(context).viewId,
+      sourceGeneration: BarPresentationScope.generationOf(context),
     );
   }
 }

@@ -1,0 +1,72 @@
+warning: Git tree '/mnt/chinesium/code/alice' is dirty
+alice dev shell ready
+  flutter: /nix/store/4yfg0rncqxm9d6fyxy9y3c00vfcard2k-flutter-wrapped-3.47.0-sdk-links/bin/flutter
+  clang++: /nix/store/xy32w323i90dlgscl5zbac0dyvgk7lig-clang-wrapper-21.1.8/bin/clang++
+  pkg-config: /nix/store/0v0raqk1qw5g2a21km4xa1hwhaq4s976-pkg-config-wrapper-0.29.2/bin/pkg-config
+  flutter_rust_bridge_codegen: /nix/store/djmhv0h0nmyj3y8kg0vlizfva4l1cvbq-flutter_rust_bridge_codegen-2.12.0/bin/flutter_rust_bridge_codegen
+** Message: 17:15:52.536: Alice session hold acquired
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+
+** (com.example.alice:719751): WARNING **: 17:15:52.595: Using the software renderer. Not all features are supported. This is not recommended.
+
+To switch back to the default renderer, unset the FLUTTER_LINUX_RENDERER environment variable.
+** Message: 17:15:52.596: Alice session created (engine=0x55555c4070f0 layer_shell=1)
+The Dart VM service is listening on http://127.0.0.1:37445/Y1GAtX2PVBY=/
+Gdk-Message: 17:15:52.645: Unable to load  from the cursor theme
+** Message: 17:15:52.646: Alice engine started (implicit view id=0)
+** Message: 17:15:52.646: Alice implicit bar bound (view=0 generation=1 monitor=0x55555c3d10e0)
+Gdk-Message: 17:15:52.646: Unable to load  from the cursor theme
+** Message: 17:15:52.646: Alice secondary bar created (view=1 generation=2 monitor=0x55555c3dba60)
+RUNNER-PROBE dart started
+RUNNER-PROBE heartbeat 1 views=[0, 1]
+RUNNER-PROBE heartbeat 2 views=[0, 1]
+RUNNER-PROBE heartbeat 3 views=[0, 1]
+RUNNER-PROBE initial anchor accepted gen=1 screen=10.0,10.0 sourceGeneration=1
+RUNNER-PROBE heartbeat 4 views=[0, 1]
+** Message: 17:15:57.326: Alice monitor removed: 0x55555c3dba60
+RUNNER-PROBE metrics-changed count=2
+RUNNER-PROBE metrics-changed count=1
+RUNNER-PROBE heartbeat 5 views=[0]
+RUNNER-PROBE metrics-changed count=2
+RUNNER-PROBE metrics-changed count=2
+Gdk-Message: 17:15:57.689: Unable to load  from the cursor theme
+RUNNER-PROBE showPanel accepted gen=1
+RUNNER-PROBE leaving panel open for retirement test
+RUNNER-PROBE heartbeat 6 views=[0, 2]
+** Message: 17:15:59.330: Alice monitor removed: 0x55555c3d10e0
+RUNNER-PROBE metrics-changed count=2
+** Message: 17:15:59.330: Alice panel 'media' belongs to retired presentation (view=0 generation=1 visible=1)
+** Message: 17:15:59.330: Alice dismissing panel 'media' for retired presentation (view=0 generation=1)
+RUNNER-PROBE heartbeat 7 views=[0, 2]
+RUNNER-PROBE heartbeat 8 views=[0, 2]
+** Message: 17:16:01.336: Alice monitor added: 0x5555617265e0
+RUNNER-PROBE metrics-changed count=2
+** Message: 17:16:01.587: Alice implicit bar bound (view=0 generation=3 monitor=0x5555617265e0)
+RUNNER-PROBE heartbeat 9 views=[0, 2]
+RUNNER-PROBE heartbeat 10 views=[0, 2]
+** Message: 17:16:03.344: Alice monitor added: 0x5555617356b0
+RUNNER-PROBE metrics-changed count=2
+RUNNER-PROBE metrics-changed count=3
+RUNNER-PROBE metrics-changed count=3
+Gdk-Message: 17:16:03.595: Unable to load  from the cursor theme
+** Message: 17:16:03.595: Alice secondary bar created (view=3 generation=4 monitor=0x5555617356b0)
+RUNNER-PROBE heartbeat 11 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 12 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 13 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 14 views=[0, 2, 3]
+RUNNER-PROBE stale anchor rejected gen=1 code=tray_anchor_failed
+RUNNER-PROBE heartbeat 15 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 16 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 17 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 18 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 19 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 20 views=[0, 2, 3]
+RUNNER-PROBE heartbeat 21 views=[0, 2, 3]
+RUNNER-PROBE requesting explicit quit
+RUNNER-PROBE heartbeat 22 views=[0, 2, 3]
+** Message: 17:16:14.685: Alice explicit shutdown requested (outputs=2)
+RUNNER-PROBE metrics-changed count=2
+RUNNER-PROBE metrics-changed count=1
+** Message: 17:16:14.686: Alice session hold released

@@ -21,6 +21,7 @@ class TrayResolvedAnchor {
     return TrayResolvedAnchor(
       anchor: PanelAnchor(
         sourceViewId: data['sourceViewId'] as int,
+        sourceGeneration: (data['sourceGeneration'] as num?)?.toInt() ?? 0,
         globalPosition: position,
         alignment: PanelAlignment.right,
       ),

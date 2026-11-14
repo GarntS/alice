@@ -79,6 +79,7 @@ add_dependencies(alice_rust_native frb_codegen)
 add_executable(${BINARY_NAME}
   "main.cc"
   "alice_application.cc"
+  "alice_topology.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -101,3 +102,18 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 # Export statically-linked Rust symbols to the dynamic symbol table so that
 # DynamicLibrary.process() / dlsym() can find flutter_rust_bridge entry points.
 target_link_options(${BINARY_NAME} PRIVATE -Wl,--export-dynamic)
+
+# Pure topology model regression tests. Flutter builds do not enable these by
+# default; see openspec/changes/decouple-engine-output-lifecycle/evidence for
+# the verification commands.
+option(ALICE_BUILD_TESTS "Build Alice runner unit tests" OFF)
+if(ALICE_BUILD_TESTS)
+  add_executable(alice_topology_test
+    "tests/alice_topology_test.cc"
+    "alice_topology.cc"
+  )
+  apply_standard_settings(alice_topology_test)
+  set_target_properties(alice_topology_test PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/intermediates_do_not_run")
+  add_test(NAME alice_topology_test COMMAND alice_topology_test)
+endif()

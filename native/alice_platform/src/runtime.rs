@@ -23,7 +23,8 @@ pub(crate) fn tokio_handle() -> Option<tokio::runtime::Handle> {
 // ---------------------------------------------------------------------------
 
 static PANEL_SINK: OnceLock<Mutex<Option<StreamSink<Option<PanelCommand>>>>> = OnceLock::new();
-static BAR_VIEW_IDS: OnceLock<Mutex<Vec<i64>>> = OnceLock::new();
+/// Retained bar presentation identities: (view_id, generation).
+static BAR_PRESENTATIONS: OnceLock<Mutex<Vec<(i64, i64)>>> = OnceLock::new();
 static BAR_VIEW_LIFECYCLE_SINK: OnceLock<Mutex<Option<StreamSink<BarViewLifecycle>>>> =
     OnceLock::new();
 
@@ -83,31 +84,42 @@ pub fn push_panel_hide(request_id: u32, panel_id: String, view_id: i64) {
     }
 }
 
+fn lifecycle_snapshot(presentations: &[(i64, i64)]) -> BarViewLifecycle {
+    BarViewLifecycle {
+        view_ids: presentations.iter().map(|(view_id, _)| *view_id).collect(),
+        generations: presentations
+            .iter()
+            .map(|(_, generation)| *generation)
+            .collect(),
+    }
+}
+
 pub fn set_bar_view_lifecycle_sink(sink: StreamSink<BarViewLifecycle>) {
-    let ids = BAR_VIEW_IDS
+    let presentations = BAR_PRESENTATIONS
         .get_or_init(|| Mutex::new(Vec::new()))
         .lock()
-        .map(|ids| ids.clone())
+        .map(|entries| entries.clone())
         .unwrap_or_default();
     let cell = BAR_VIEW_LIFECYCLE_SINK.get_or_init(|| Mutex::new(None));
     if let Ok(mut guard) = cell.lock() {
         *guard = Some(sink);
         if let Some(sink) = guard.as_ref() {
-            let _ = sink.add(BarViewLifecycle { view_ids: ids });
+            let _ = sink.add(lifecycle_snapshot(&presentations));
         }
     }
 }
 
-pub fn set_bar_view_ids(view_ids: Vec<i64>) {
-    let ids = BAR_VIEW_IDS.get_or_init(|| Mutex::new(Vec::new()));
-    if let Ok(mut guard) = ids.lock() {
-        *guard = view_ids.clone();
+/// Replace the retained bar presentation set and notify subscribers.
+pub fn set_bar_presentations(presentations: Vec<(i64, i64)>) {
+    let entries = BAR_PRESENTATIONS.get_or_init(|| Mutex::new(Vec::new()));
+    if let Ok(mut guard) = entries.lock() {
+        *guard = presentations.clone();
     }
     if let Some(cell) = BAR_VIEW_LIFECYCLE_SINK.get()
         && let Ok(guard) = cell.lock()
         && let Some(sink) = guard.as_ref()
     {
-        let _ = sink.add(BarViewLifecycle { view_ids });
+        let _ = sink.add(lifecycle_snapshot(&presentations));
     }
 }
 
@@ -459,6 +471,15 @@ fn sway_event_watcher(tx: mpsc::Sender<Trigger>) {
 }
 
 #[cfg(test)]
+pub fn retained_bar_presentations_for_test() -> Vec<(i64, i64)> {
+    BAR_PRESENTATIONS
+        .get_or_init(|| Mutex::new(Vec::new()))
+        .lock()
+        .map(|entries| entries.clone())
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::PlatformError;
@@ -707,5 +728,19 @@ mod tests {
         assert_eq!(snapshot.weather, None);
         assert!(snapshot.tray_items.is_empty());
         assert!(snapshot.notifications.is_empty());
+    }
+
+    #[test]
+    fn lifecycle_snapshot_keeps_view_ids_and_generations_aligned() {
+        let snapshot = lifecycle_snapshot(&[(3, 7), (9, 11)]);
+        assert_eq!(snapshot.view_ids, vec![3, 9]);
+        assert_eq!(snapshot.generations, vec![7, 11]);
+    }
+
+    #[test]
+    fn empty_presentation_set_publishes_empty_snapshot() {
+        let snapshot = lifecycle_snapshot(&[]);
+        assert!(snapshot.view_ids.is_empty());
+        assert!(snapshot.generations.is_empty());
     }
 }

@@ -23,6 +23,7 @@ void main() {
     await platform.showPanel(
       'trayOverflow',
       sourceViewId: 42,
+      sourceGeneration: 7,
       requestId: 11,
       anchorX: 100.5,
       anchorY: 44,
@@ -43,6 +44,7 @@ void main() {
       'panelId': 'trayOverflow',
       'requestId': 11,
       'sourceViewId': 42,
+      'sourceGeneration': 7,
       'anchorX': 100.5,
       'anchorY': 44.0,
       'alignment': 'right',

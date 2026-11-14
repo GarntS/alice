@@ -216,9 +216,15 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             expect(call.method, 'resolveTrayAnchor');
-            expect(call.arguments, {'viewId': 7, 'x': 100.0, 'y': 44.0});
+            expect(call.arguments, {
+              'viewId': 7,
+              'sourceGeneration': 0,
+              'x': 100.0,
+              'y': 44.0,
+            });
             return {
               'sourceViewId': 7,
+              'sourceGeneration': 3,
               'x': 600.0,
               'y': 100.0,
               'screenX': 2520.0,
@@ -234,6 +240,7 @@ void main() {
       );
       final resolved = await AlicePlatform().resolveTrayAnchor(anchor);
       expect(resolved.anchor.sourceViewId, 7);
+      expect(resolved.anchor.sourceGeneration, 3);
       expect(resolved.screenPosition, const Offset(2520, 100));
       expect(resolved.popupPosition, const Offset(600, 56));
       expect(resolved.usableSize, const Size(1920, 1036));

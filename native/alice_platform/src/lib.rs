@@ -132,23 +132,34 @@ pub unsafe extern "C" fn alice_notify_panel_hide(
     }
 }
 
-/// Replace the retained native bar-view snapshot. Called after startup bars
-/// have received their Flutter view IDs.
+/// Replace the retained native bar presentation set. Called after any topology
+/// change with the current `(view_id, generation)` identity pairs.
 ///
 /// # Safety
-/// When `count` is nonzero, `view_ids` must point to `count` initialized
-/// `i64` values that remain valid for the duration of this call.
+/// When `count` is nonzero, `view_ids` and `generations` must each point to
+/// `count` initialized `i64` values that remain valid for the duration of this
+/// call.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn alice_set_bar_view_ids(view_ids: *const i64, count: usize) {
-    if view_ids.is_null() && count != 0 {
+pub unsafe extern "C" fn alice_set_bar_presentations(
+    view_ids: *const i64,
+    generations: *const i64,
+    count: usize,
+) {
+    if count != 0 && (view_ids.is_null() || generations.is_null()) {
         return;
     }
-    let ids = if count == 0 {
-        Vec::new()
-    } else {
-        unsafe { std::slice::from_raw_parts(view_ids, count) }.to_vec()
-    };
-    runtime::set_bar_view_ids(ids);
+    let mut presentations = Vec::with_capacity(count);
+    if count != 0 {
+        let ids = unsafe { std::slice::from_raw_parts(view_ids, count) };
+        let gens = unsafe { std::slice::from_raw_parts(generations, count) };
+        for i in 0..count {
+            // Generation 0 means "no presentation"; never publish it.
+            if gens[i] > 0 {
+                presentations.push((ids[i], gens[i]));
+            }
+        }
+    }
+    runtime::set_bar_presentations(presentations);
 }
 
 // ---------------------------------------------------------------------------
@@ -159,6 +170,27 @@ pub unsafe extern "C" fn alice_set_bar_view_ids(view_ids: *const i64, count: usi
 mod tests {
     use crate::config::AliceConfig;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn bar_presentations_ffi_drops_non_positive_generations() {
+        let view_ids = [5i64, 6, 7];
+        let generations = [10i64, 0, 12];
+        unsafe {
+            super::alice_set_bar_presentations(
+                view_ids.as_ptr(),
+                generations.as_ptr(),
+                view_ids.len(),
+            );
+        }
+        assert_eq!(
+            crate::runtime::retained_bar_presentations_for_test(),
+            vec![(5, 10), (7, 12)]
+        );
+
+        // An empty set clears the retained snapshot (zero-output state).
+        unsafe { super::alice_set_bar_presentations(std::ptr::null(), std::ptr::null(), 0) };
+        assert!(crate::runtime::retained_bar_presentations_for_test().is_empty());
+    }
 
     #[test]
     fn config_load_test_uses_explicit_temp_path() {

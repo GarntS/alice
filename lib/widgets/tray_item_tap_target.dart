@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../bar_presentation_scope.dart';
 import '../panel_controller.dart';
 import '../rust_gen/state.dart';
 import '../tray_input_router.dart';
@@ -34,6 +35,7 @@ class TrayItemTapTarget extends StatelessWidget {
         globalPosition: point,
         alignment: PanelAlignment.right,
         sourceViewId: View.of(context).viewId,
+        sourceGeneration: BarPresentationScope.generationOf(context),
       ),
       secondary,
     );
