@@ -261,7 +261,7 @@ void main() {
         .map((cell) => (cell.key! as ValueKey<String>).value.substring(13))
         .toList();
     final expectedDates = List.generate(42, (index) {
-      final date = DateTime(2026, 4, 26).add(Duration(days: index));
+      final date = DateTime(2026, 4, 26 + index);
       return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     });
 

@@ -343,8 +343,12 @@ class _AliceCalendarState extends State<AliceCalendar> {
 
   List<List<DateTime>> _buildMonthRows(DateTime month) {
     final firstDay = _monthOnly(month);
-    final firstCell = firstDay.subtract(Duration(days: firstDay.weekday % 7));
-    final cells = List.generate(42, (i) => firstCell.add(Duration(days: i)));
+    final offset = firstDay.weekday % 7;
+    // Civil dates must not drift when the local UTC offset changes.
+    final cells = List.generate(
+      42,
+      (i) => DateTime(month.year, month.month, 1 - offset + i),
+    );
 
     return List.generate(6, (row) => cells.sublist(row * 7, row * 7 + 7));
   }
