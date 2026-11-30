@@ -7,6 +7,7 @@ import 'alice_config.dart';
 import 'notification_popup_state.dart';
 import 'rust_gen/caldav/models.dart';
 import 'rust_gen/state.dart';
+import 'task_dates.dart';
 
 class AliceSnapshotState {
   AliceSnapshotState({
@@ -201,17 +202,15 @@ class AliceSnapshotState {
 
   void _recomputeTaskDateProjections() {
     final now = _now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = taskLocalDay(now);
     var dueToday = 0;
     var overdue = 0;
     for (final task in _tasks.value) {
-      if (task.status != TaskStatus.active || task.dueDate == null) continue;
-      final due = DateTime.tryParse(task.dueDate!);
-      if (due == null) continue;
-      final date = DateTime(due.year, due.month, due.day);
-      if (date == today) {
+      if (task.status != TaskStatus.active) continue;
+      final due = classifyTaskDueDate(task.dueDate, today: today);
+      if (due.relation == TaskDueRelation.today) {
         dueToday++;
-      } else if (date.isBefore(today)) {
+      } else if (due.relation == TaskDueRelation.overdue) {
         overdue++;
       }
     }

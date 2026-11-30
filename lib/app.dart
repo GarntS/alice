@@ -481,6 +481,13 @@ class _AliceAppState extends State<AliceApp> {
                               _handleBluetoothPromptResponse,
                           onTaskRefresh: _handleTaskRefresh,
                           onTaskCompletion: _handleTaskCompletion,
+                          onTaskEdit: (identity, edit) =>
+                              _platform.editCalDavTask(
+                                identity,
+                                title: edit.title,
+                                priority: edit.priority,
+                                dueDate: edit.dueDate,
+                              ),
                         ),
                 ),
         ),

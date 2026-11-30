@@ -1024,6 +1024,10 @@ static void update_panel_window_geometry(AliceApplication* self,
       : margin_left;
   panel->output_y = 44 + margin_top;
 
+  // Task editors and their Flutter popup routes need keyboard input, but must
+  // not steal focus merely because the panel was opened from the bar.
+  const gboolean editable_tasks = g_strcmp0(panel->panel_id, "tasks") == 0;
+  gtk_window_set_accept_focus(win, editable_tasks);
   if (self->layer_shell_supported && gtk_layer_is_supported()) {
     if (monitor != nullptr) {
       if (self->dismiss_window != nullptr) {
@@ -1031,6 +1035,9 @@ static void update_panel_window_geometry(AliceApplication* self,
       }
       gtk_layer_set_monitor(win, monitor);
     }
+    gtk_layer_set_keyboard_mode(win, editable_tasks
+        ? GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND
+        : GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
     gtk_layer_set_anchor(win, GTK_LAYER_SHELL_EDGE_LEFT, !align_right);
     gtk_layer_set_anchor(win, GTK_LAYER_SHELL_EDGE_RIGHT, align_right);
     gtk_layer_set_margin(win, GTK_LAYER_SHELL_EDGE_TOP, margin_top);

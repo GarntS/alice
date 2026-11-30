@@ -133,6 +133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PromptResponse dco_decode_box_autoadd_prompt_response(dynamic raw);
 
   @protected
+  TaskPriority dco_decode_box_autoadd_task_priority(dynamic raw);
+
+  @protected
   TaskResourceIdentity dco_decode_box_autoadd_task_resource_identity(
     dynamic raw,
   );
@@ -319,6 +322,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PanelCommand? dco_decode_opt_box_autoadd_panel_command(dynamic raw);
+
+  @protected
+  TaskPriority? dco_decode_opt_box_autoadd_task_priority(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
@@ -559,6 +565,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TaskPriority sse_decode_box_autoadd_task_priority(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TaskResourceIdentity sse_decode_box_autoadd_task_resource_identity(
     SseDeserializer deserializer,
   );
@@ -795,6 +806,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PanelCommand? sse_decode_opt_box_autoadd_panel_command(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TaskPriority? sse_decode_opt_box_autoadd_task_priority(
     SseDeserializer deserializer,
   );
 
@@ -1080,6 +1096,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_prompt_response(
     PromptResponse self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_task_priority(
+    TaskPriority self,
     SseSerializer serializer,
   );
 
@@ -1383,6 +1405,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_panel_command(
     PanelCommand? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_task_priority(
+    TaskPriority? self,
     SseSerializer serializer,
   );
 

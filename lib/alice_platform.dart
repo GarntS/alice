@@ -136,6 +136,18 @@ class AlicePlatform {
     bool completed,
   ) => frb.setCaldavTaskCompleted(identity: identity, completed: completed);
 
+  Future<void> editCalDavTask(
+    TaskResourceIdentity identity, {
+    String? title,
+    TaskPriority? priority,
+    String? dueDate,
+  }) => frb.editCaldavTask(
+    identity: identity,
+    title: title,
+    priority: priority,
+    dueDate: dueDate,
+  );
+
   Future<void> dismissNotification(int id) => frb.dismissNotification(id: id);
 
   Future<void> dismissAllNotifications() => frb.dismissAllNotifications();

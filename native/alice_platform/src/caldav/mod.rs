@@ -7,6 +7,8 @@ use url::Url;
 
 pub mod cache;
 pub mod client;
+#[cfg(test)]
+mod field_tests;
 pub mod ical;
 pub mod models;
 pub mod protocol;

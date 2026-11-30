@@ -234,6 +234,25 @@ pub async fn set_caldav_task_completed(
         .map_err(|error| anyhow::anyhow!(error.to_string()))
 }
 
+/// Patch only supplied task fields; due_date is a local YYYY-MM-DD, never a clear action.
+pub async fn edit_caldav_task(
+    identity: TaskResourceIdentity,
+    title: Option<String>,
+    priority: Option<TaskPriority>,
+    due_date: Option<String>,
+) -> anyhow::Result<()> {
+    crate::caldav::service::edit_global_task(
+        identity,
+        crate::caldav::TaskFieldEdit {
+            title,
+            priority,
+            due_date,
+        },
+    )
+    .await
+    .map_err(|error| anyhow::anyhow!(error.to_string()))
+}
+
 /// Send an MPRIS media control action: `"previous"`, `"playPause"`, or `"next"`.
 pub fn send_media_action(action: String) -> anyhow::Result<bool> {
     use crate::mpris::{MediaControlAction, send_media_action as do_send};

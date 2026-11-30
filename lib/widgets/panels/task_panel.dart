@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../rust_gen/caldav/models.dart';
+import '../../task_operations.dart';
+import '../../task_dates.dart';
 import '../alice_icon.dart';
 import 'task_panel_model.dart';
 import 'task_row.dart';
+import 'task_edit.dart';
 
 class TaskPanel extends StatefulWidget {
   const TaskPanel({
@@ -14,6 +17,7 @@ class TaskPanel extends StatefulWidget {
     required this.syncState,
     required this.onRefresh,
     required this.onCompletion,
+    this.onEdit,
     this.now,
     this.scheduleDateRollover = true,
   });
@@ -23,6 +27,7 @@ class TaskPanel extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final Future<void> Function(TaskResourceIdentity identity, bool completed)
   onCompletion;
+  final TaskEditCallback? onEdit;
   final DateTime Function()? now;
   final bool scheduleDateRollover;
 
@@ -32,8 +37,14 @@ class TaskPanel extends StatefulWidget {
 
 class TaskPanelState extends State<TaskPanel> {
   final Map<String, bool> _optimisticCompletion = {};
-  final Set<String> _pending = {};
+  final TaskOperations _operations = TaskOperations();
   bool _refreshPending = false;
+  final Map<String, TaskTitleDraft> _drafts = {};
+  String? _expanded;
+  bool _bulkPending = false;
+  int _bulkDone = 0;
+  int _bulkTotal = 0;
+  String? _bulkResult;
   String? _actionError;
   Timer? _dateTimer;
   final ScrollController _taskScrollController = ScrollController();
@@ -44,7 +55,7 @@ class TaskPanelState extends State<TaskPanel> {
   @override
   void initState() {
     super.initState();
-    _today = _dateOnly(_now);
+    _today = taskLocalDay(_now);
     if (widget.scheduleDateRollover) _scheduleRollover();
     WidgetsBinding.instance.addPostFrameCallback((_) => _requestRefresh());
   }
@@ -59,19 +70,41 @@ class TaskPanelState extends State<TaskPanel> {
     _optimisticCompletion.removeWhere(
       (href, completed) => authoritative[href] == completed,
     );
-    _pending.removeWhere((href) => !authoritative.containsKey(href));
+    _operations.detachCompletionForMissingTasks(authoritative.keys.toSet());
+    final visible = buildTaskSections(_effectiveTasks, today: _today)
+        .expand((section) => section.tasks)
+        .map((task) => task.identity.resourceHref)
+        .toSet();
+    if (!visible.contains(_expanded)) _expanded = null;
+    for (final task in widget.tasks) {
+      final draft = _drafts[task.identity.resourceHref];
+      if (draft != null && !draft.editing && draft.submitting == null) {
+        draft.baseline = task.title;
+        draft.controller.text = task.title;
+      }
+    }
   }
 
   @override
   void dispose() {
     _dateTimer?.cancel();
+    _operations.dispose();
     _taskScrollController.dispose();
+    for (final draft in _drafts.values) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
   @visibleForTesting
   void refreshLocalDate() {
-    setState(() => _today = _dateOnly(_now));
+    setState(() {
+      _today = taskLocalDay(_now);
+      final visible = buildTaskSections(_effectiveTasks, today: _today)
+          .expand((section) => section.tasks)
+          .any((task) => task.identity.resourceHref == _expanded);
+      if (!visible) _expanded = null;
+    });
   }
 
   void _scheduleRollover() {
@@ -102,23 +135,191 @@ class TaskPanelState extends State<TaskPanel> {
 
   Future<void> _toggle(NormalizedTask task, bool completed) async {
     final href = task.identity.resourceHref;
-    if (_pending.contains(href)) return;
+    if (_operations.isCompletionPending(href)) return;
+    final ticket = _operations.begin(href, TaskOperationKind.completion);
     setState(() {
-      _pending.add(href);
       _optimisticCompletion[href] = completed;
       _actionError = null;
     });
     try {
       await widget.onCompletion(task.identity, completed);
-      if (mounted) setState(() => _pending.remove(href));
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _pending.remove(href);
         _optimisticCompletion.remove(href);
         _actionError = _safeActionError(error);
       });
+    } finally {
+      _operations.finish(ticket);
+      if (mounted) setState(() {});
     }
+  }
+
+  NormalizedTask? _latest(String href) {
+    for (final task in _effectiveTasks) {
+      if (task.identity.resourceHref == href) return task;
+    }
+    return null;
+  }
+
+  void _expand(NormalizedTask task) {
+    final old = _expanded == null ? null : _latest(_expanded!);
+    if (old != null && _drafts[_expanded]?.editing == true) _commitTitle(old);
+    setState(
+      () => _expanded = _expanded == task.identity.resourceHref
+          ? null
+          : task.identity.resourceHref,
+    );
+  }
+
+  void _startTitle(NormalizedTask task) {
+    final draft = _drafts.putIfAbsent(
+      task.identity.resourceHref,
+      () => TaskTitleDraft(task.title),
+    );
+    setState(() {
+      draft.editing = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && draft.editing) draft.focus.requestFocus();
+    });
+  }
+
+  void _cancelTitle(NormalizedTask task) {
+    final draft = _drafts[task.identity.resourceHref]!;
+    setState(() {
+      draft.editing = false;
+      draft.controller.text = draft.baseline;
+      draft.error = null;
+    });
+    draft.focus.unfocus();
+  }
+
+  Future<void> _commitTitle(NormalizedTask task) async {
+    final draft = _drafts[task.identity.resourceHref]!;
+    final title = draft.controller.text;
+    if (draft.submitting != null || !draft.editing) return;
+    if (title.trim().isEmpty) {
+      setState(() => draft.error = 'Title must not be blank');
+      draft.focus.requestFocus();
+      return;
+    }
+    if (title == draft.baseline) {
+      setState(() => draft.editing = false);
+      return;
+    }
+    draft.submitting = title;
+    draft.error = null;
+    try {
+      await _edit(task, TaskEdit(title: title));
+      if (!mounted) return;
+      setState(() {
+        draft.baseline = title;
+        if (draft.controller.text == title) draft.editing = false;
+      });
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => draft.error = 'Save failed; edit or press Enter to retry',
+        );
+    } finally {
+      draft.submitting = null;
+    }
+  }
+
+  Future<void> _edit(NormalizedTask task, TaskEdit edit) async {
+    final callback = widget.onEdit;
+    if (callback == null) throw StateError('Task editing is unavailable');
+    final href = task.identity.resourceHref;
+    final ticket = _operations.begin(href, TaskOperationKind.edit);
+    setState(() {
+      _actionError = null;
+    });
+    try {
+      await callback(task.identity, edit);
+    } catch (error) {
+      if (mounted) setState(() => _actionError = _safeActionError(error));
+      rethrow;
+    } finally {
+      _operations.finish(ticket);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _editFromRow(NormalizedTask task, TaskEdit edit) async {
+    try {
+      await _edit(task, edit);
+    } catch (_) {
+      /* Visible panel error. */
+    }
+  }
+
+  Future<void> _rescheduleOverdue() async {
+    if (_bulkPending || widget.onEdit == null) return;
+    final date = taskLocalDay(_now);
+    bool eligible(NormalizedTask task) =>
+        task.status == TaskStatus.active &&
+        classifyTaskDueDate(task.dueDate, today: date).relation ==
+            TaskDueRelation.overdue;
+
+    final captured = _effectiveTasks
+        .where(eligible)
+        .map((task) => task.identity.resourceHref)
+        .toList();
+    setState(() {
+      _bulkPending = true;
+      _bulkDone = 0;
+      _bulkTotal = captured.length;
+      _bulkResult = null;
+    });
+    int succeeded = 0, failed = 0, skipped = 0;
+    for (final href in captured) {
+      if (!mounted) return;
+      // Wait for already-submitted individual changes before rechecking state.
+      await _operations.waitUntilIdle(href);
+      if (!mounted) return;
+      final task = _latest(href);
+      if (task == null || !eligible(task)) {
+        skipped++;
+      } else {
+        try {
+          await _edit(task, TaskEdit(dueDate: formatTaskDateKey(date)));
+          succeeded++;
+        } catch (_) {
+          failed++;
+        }
+      }
+      if (mounted) {
+        setState(() => _bulkDone++);
+        await WidgetsBinding.instance.endOfFrame;
+      }
+    }
+    if (mounted)
+      setState(() {
+        _bulkPending = false;
+        _bulkResult =
+            '$succeeded succeeded, $failed failed${skipped == 0 ? '' : ', $skipped skipped'}';
+      });
+  }
+
+  Widget _row(NormalizedTask task) {
+    final href = task.identity.resourceHref;
+    final draft = _drafts.putIfAbsent(href, () => TaskTitleDraft(task.title));
+    return CalDavTaskRow(
+      key: ValueKey('task-controlled-$href'),
+      task: task,
+      completed: task.status == TaskStatus.completed,
+      pending: _operations.isPending(href),
+      onChanged: (completed) => _toggle(task, completed),
+      expanded: _expanded == href,
+      onExpand: () => _expand(task),
+      draft: draft,
+      onTitleStart: () => _startTitle(task),
+      onTitleCommit: () => _commitTitle(task),
+      onTitleCancel: () => _cancelTitle(task),
+      onEdit: widget.onEdit == null ? null : (edit) => _editFromRow(task, edit),
+      now: _now,
+    );
   }
 
   List<NormalizedTask> get _effectiveTasks => widget.tasks
@@ -149,15 +350,15 @@ class TaskPanelState extends State<TaskPanel> {
         .length;
     final dueToday = effective.where((task) {
       return task.status == TaskStatus.active &&
-          task.dueDate == _dateKey(_today);
+          classifyTaskDueDate(
+            task.dueDate,
+            today: _today,
+          ).matchesCanonicalToday;
     }).length;
     final overdue = effective.where((task) {
-      final due = task.dueDate == null
-          ? null
-          : DateTime.tryParse(task.dueDate!);
       return task.status == TaskStatus.active &&
-          due != null &&
-          _dateOnly(due).isBefore(_today);
+          classifyTaskDueDate(task.dueDate, today: _today).relation ==
+              TaskDueRelation.overdue;
     }).length;
     final noCacheLoading =
         widget.syncState.freshness == CalDavFreshness.loading &&
@@ -234,6 +435,17 @@ class TaskPanelState extends State<TaskPanel> {
             message: _actionError!,
             error: true,
           ),
+        if (_bulkPending || _bulkResult != null)
+          Padding(
+            padding: const EdgeInsets.all(4),
+            child: Text(
+              _bulkPending
+                  ? 'Rescheduling $_bulkDone/$_bulkTotal…'
+                  : _bulkResult!,
+              key: const ValueKey('task-bulk-feedback'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         if (noCacheLoading)
           const _PanelPlaceholder(
             key: ValueKey('task-panel-loading'),
@@ -260,8 +472,11 @@ class TaskPanelState extends State<TaskPanel> {
                 itemBuilder: (context, index) => _TaskSectionView(
                   section: sections[index],
                   today: _today,
-                  pending: _pending,
-                  onToggle: _toggle,
+                  rowBuilder: _row,
+                  onReschedule: widget.onEdit == null || _bulkPending
+                      ? null
+                      : _rescheduleOverdue,
+                  showReschedule: widget.onEdit != null,
                 ),
               ),
             ),
@@ -277,14 +492,16 @@ class _TaskSectionView extends StatelessWidget {
   const _TaskSectionView({
     required this.section,
     required this.today,
-    required this.pending,
-    required this.onToggle,
+    required this.rowBuilder,
+    required this.onReschedule,
+    required this.showReschedule,
   });
 
   final TaskSection section;
   final DateTime today;
-  final Set<String> pending;
-  final Future<void> Function(NormalizedTask task, bool completed) onToggle;
+  final Widget Function(NormalizedTask task) rowBuilder;
+  final VoidCallback? onReschedule;
+  final bool showReschedule;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +521,21 @@ class _TaskSectionView extends StatelessWidget {
               Expanded(
                 child: _TaskSectionTitle(section: section, today: today),
               ),
+              if (section.kind == TaskSectionKind.overdue && showReschedule)
+                Flexible(
+                  child: TextButton(
+                    key: const ValueKey('task-reschedule-overdue'),
+                    onPressed: onReschedule,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      minimumSize: const Size(0, 28),
+                    ),
+                    child: const Text(
+                      'Reschedule Overdue Tasks',
+                      style: TextStyle(fontSize: 10),
+                    ),
+                  ),
+                ),
               Text(
                 '${section.tasks.length} ${section.tasks.length == 1 ? 'task' : 'tasks'}',
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -314,13 +546,7 @@ class _TaskSectionView extends StatelessWidget {
             ],
           ),
         ),
-        for (final task in section.tasks)
-          CalDavTaskRow(
-            task: task,
-            completed: task.status == TaskStatus.completed,
-            pending: pending.contains(task.identity.resourceHref),
-            onChanged: (completed) => onToggle(task, completed),
-          ),
+        for (final task in section.tasks) rowBuilder(task),
       ],
     );
   }
@@ -585,14 +811,6 @@ class _StateBanner extends StatelessWidget {
     );
   }
 }
-
-DateTime _dateOnly(DateTime value) =>
-    DateTime(value.year, value.month, value.day);
-
-String _dateKey(DateTime value) =>
-    '${value.year.toString().padLeft(4, '0')}-'
-    '${value.month.toString().padLeft(2, '0')}-'
-    '${value.day.toString().padLeft(2, '0')}';
 
 String _formatLastSuccess(int seconds) {
   final value = DateTime.fromMillisecondsSinceEpoch(

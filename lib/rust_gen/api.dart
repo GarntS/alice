@@ -69,6 +69,19 @@ Future<void> setCaldavTaskCompleted({
   completed: completed,
 );
 
+/// Patch only supplied task fields; due_date is a local YYYY-MM-DD, never a clear action.
+Future<void> editCaldavTask({
+  required TaskResourceIdentity identity,
+  String? title,
+  TaskPriority? priority,
+  String? dueDate,
+}) => RustLib.instance.api.crateApiEditCaldavTask(
+  identity: identity,
+  title: title,
+  priority: priority,
+  dueDate: dueDate,
+);
+
 /// Send an MPRIS media control action: `"previous"`, `"playPause"`, or `"next"`.
 Future<bool> sendMediaAction({required String action}) =>
     RustLib.instance.api.crateApiSendMediaAction(action: action);

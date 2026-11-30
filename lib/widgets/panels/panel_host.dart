@@ -15,6 +15,7 @@ import 'network_panel.dart';
 import 'clock_panel.dart';
 import 'tray_panel.dart';
 import 'task_panel.dart';
+import 'task_edit.dart';
 import 'power_panel.dart';
 import 'notification_panel.dart';
 import 'weather_panel.dart';
@@ -39,6 +40,7 @@ class AlicePanelCard extends StatelessWidget {
     this.onBluetoothPromptResponse,
     this.onTaskRefresh,
     this.onTaskCompletion,
+    this.onTaskEdit,
     this.onTrayInput,
   });
 
@@ -60,6 +62,7 @@ class AlicePanelCard extends StatelessWidget {
   final Future<void> Function(String address)? onBluetoothDisconnect;
   final Future<void> Function(String token, PromptResponse response)?
   onBluetoothPromptResponse;
+  final TaskEditCallback? onTaskEdit;
   final Future<void> Function()? onTaskRefresh;
   final Future<void> Function(TaskResourceIdentity identity, bool completed)?
   onTaskCompletion;
@@ -104,6 +107,7 @@ class AlicePanelCard extends StatelessWidget {
             syncState: syncState,
             onRefresh: onTaskRefresh ?? () async {},
             onCompletion: onTaskCompletion ?? (_, __) async {},
+            onEdit: onTaskEdit,
           ),
         ),
       ),

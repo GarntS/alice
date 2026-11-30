@@ -51,7 +51,7 @@ let
 in
 buildFlutterApplication {
   pname = "alicebar";
-  version = "2026.2.1";
+  version = "2026.2.2";
 
   src = lib.cleanSource ../.;
   pubspecLock = lib.importJSON ./pubspec.lock.json;

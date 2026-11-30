@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import '../../rust_gen/caldav/models.dart';
+import '../../task_dates.dart';
 
 enum TaskSectionKind { overdue, today, future, undated, completedToday }
 
@@ -21,9 +22,10 @@ List<TaskSection> buildTaskSections(
   required DateTime today,
   DateTime Function(int unixSeconds)? completedAtLocal,
 }) {
-  final day = _dateOnly(today);
+  final day = taskLocalDay(today);
   final dated = SplayTreeMap<DateTime, List<NormalizedTask>>();
   final undated = <NormalizedTask>[];
+  final overdue = <NormalizedTask>[];
   final completedToday = <NormalizedTask>[];
   final toLocal =
       completedAtLocal ??
@@ -36,20 +38,32 @@ List<TaskSection> buildTaskSections(
     if (task.status == TaskStatus.cancelled) continue;
     if (task.status == TaskStatus.completed) {
       final completed = task.completedAtUnixSecs;
-      if (completed != null && _dateOnly(toLocal(completed)) == day) {
+      if (completed != null && taskLocalDay(toLocal(completed)) == day) {
         completedToday.add(task);
       }
       continue;
     }
-    final due = task.dueDate == null ? null : DateTime.tryParse(task.dueDate!);
-    if (due == null) {
+    final due = classifyTaskDueDate(task.dueDate, today: day);
+    if (due.relation == TaskDueRelation.undated) {
       undated.add(task);
+    } else if (due.relation == TaskDueRelation.overdue) {
+      overdue.add(task);
     } else {
-      dated.putIfAbsent(_dateOnly(due), () => []).add(task);
+      dated.putIfAbsent(due.day!, () => []).add(task);
     }
   }
 
   final sections = <TaskSection>[];
+  if (overdue.isNotEmpty) {
+    overdue.sort(compareActiveTasks);
+    sections.add(
+      TaskSection(
+        kind: TaskSectionKind.overdue,
+        date: null,
+        tasks: List.unmodifiable(overdue),
+      ),
+    );
+  }
   for (final entry in dated.entries) {
     entry.value.sort(compareActiveTasks);
     sections.add(
@@ -105,7 +119,7 @@ String taskSectionHeader(TaskSection section, DateTime today) =>
         'Today - ${formatShortTaskDate(section.date!, today)}',
       TaskSectionKind.undated => 'No due date',
       TaskSectionKind.completedToday => 'Completed today',
-      TaskSectionKind.overdue ||
+      TaskSectionKind.overdue => 'Overdue',
       TaskSectionKind.future => formatShortTaskDate(section.date!, today),
     };
 
@@ -135,6 +149,3 @@ int _compareTitleAndHref(NormalizedTask left, NormalizedTask right) {
       ? title
       : left.identity.resourceHref.compareTo(right.identity.resourceHref);
 }
-
-DateTime _dateOnly(DateTime value) =>
-    DateTime(value.year, value.month, value.day);

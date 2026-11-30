@@ -70,7 +70,26 @@ pub enum TaskPriority {
     Low,
 }
 
+/// Field-scoped intent: absent fields leave the original resource untouched.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TaskFieldEdit {
+    pub title: Option<String>,
+    pub priority: Option<TaskPriority>,
+    /// Desired machine-local YYYY-MM-DD; absence means unchanged, never clear.
+    pub due_date: Option<String>,
+}
+
 impl TaskPriority {
+    pub fn to_ical(self) -> u8 {
+        match self {
+            Self::DoNow => 1,
+            Self::Urgent => 2,
+            Self::High => 3,
+            Self::Medium => 5,
+            Self::Low => 9,
+        }
+    }
+
     pub fn from_ical(value: Option<i32>) -> Self {
         match value {
             Some(1) => Self::DoNow,

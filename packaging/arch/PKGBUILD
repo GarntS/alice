@@ -1,6 +1,6 @@
 # Maintainer: Grant Spencer <garnt@garntresearch.com>
 pkgname=alicebar
-pkgver=2026.2.1
+pkgver=2026.2.2
 pkgrel=1
 pkgdesc="Flutter-based Wayland bar/shell for wlroots compositors"
 arch=('x86_64')

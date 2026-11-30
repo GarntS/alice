@@ -4,7 +4,42 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/alice_test_helpers.dart';
 
+import 'helpers/task_date_cases.dart';
+
 void main() {
+  test('characterizes due counts for permissive dates and every status', () {
+    for (final c in taskDateCases) {
+      final state = AliceSnapshotState(
+        config: testConfig(),
+        now: () => c.today,
+      );
+      try {
+        for (final status in TaskStatus.values) {
+          state.ingest(
+            testSnapshot(
+              tasks: [testTask(dueDate: c.raw, status: status)],
+            ),
+          );
+          expect(
+            state.currentDueTodayTaskCount,
+            status == TaskStatus.active && c.day == c.today ? 1 : 0,
+            reason: '${c.raw}: $status',
+          );
+          expect(
+            state.currentOverdueTaskCount,
+            status == TaskStatus.active &&
+                    c.day != null &&
+                    c.day!.isBefore(c.today)
+                ? 1
+                : 0,
+            reason: '${c.raw}: $status',
+          );
+        }
+      } finally {
+        state.dispose();
+      }
+    }
+  });
   test(
     'task and synchronization slices compare complete content independently',
     () {

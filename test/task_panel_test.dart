@@ -9,6 +9,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/alice_test_helpers.dart';
 
 void main() {
+  testWidgets(
+    'noncanonical today dates group today but summary uses raw equality',
+    (tester) async {
+      await pumpPanel(
+        tester,
+        now: () => DateTime(2026, 7, 20),
+        tasks: [
+          task('canonical', due: '2026-07-20'),
+          task('timestamp', due: '2026-07-20T12:00:00'),
+          task('overflow', due: '2026-06-50'),
+          task('offset', due: '2026-07-21T01:00:00+02:00'),
+        ],
+      );
+      final summary = tester.widget<Text>(
+        find.byKey(const ValueKey('task-summary-today')),
+      );
+      expect(summary.textSpan!.toPlainText(), '1 Today');
+      expect(find.text('4 tasks'), findsOneWidget);
+      expect(find.text('Today - 20 July'), findsOneWidget);
+    },
+  );
   final today = DateTime(2026, 7, 20, 12);
 
   testWidgets(
@@ -65,7 +86,7 @@ void main() {
             ?.fontWeight,
         FontWeight.w500,
       );
-      expect(find.text('19 July'), findsOneWidget);
+      expect(find.text('Overdue'), findsOneWidget);
       expect(find.text('Today - 20 July'), findsOneWidget);
       expect(find.text('21 July'), findsOneWidget);
       expect(find.text('2 January 2027'), findsOneWidget);

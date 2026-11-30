@@ -1,7 +1,7 @@
 name: alicebar
 description: "A Flutter-first Wayland bar for wlroots compositors."
 publish_to: "none"
-version: 2026.2.1
+version: 2026.2.2
 
 environment:
   sdk: ^3.10.4
@@ -23,6 +23,8 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  # The calendar picker uses Material navigation and entry-mode icons.
+  uses-material-design: true
   fonts:
     - family: NimbusSansDOT
       fonts:

@@ -79,10 +79,12 @@ fn parse_vtodo_resource_in_zone(
     let calendar = source
         .parse::<Calendar>()
         .map_err(|_| ICalendarParseError::new("invalid iCalendar resource"))?;
+    let master_index = unique_master_index(&calendar)?;
     let Some(todo) = calendar
         .components
         .iter()
-        .find_map(|component| component.as_todo())
+        .filter_map(|component| component.as_todo())
+        .nth(master_index)
     else {
         return Ok(None);
     };
@@ -509,9 +511,11 @@ pub fn patch_vtodo_completion(
 ) -> Result<String, ICalendarParseError> {
     // Validate structure first, but never include parser details or source text
     // in the returned error.
-    source
+    let calendar = source
         .parse::<Calendar>()
         .map_err(|_| ICalendarParseError::new("invalid iCalendar resource"))?;
+    let master_index = unique_master_index(&calendar)?;
+    let mut todo_index = 0;
 
     let line_ending = if source.contains("\r\n") {
         "\r\n"
@@ -538,8 +542,11 @@ pub fn patch_vtodo_completion(
         if let Some(component) = component_marker(content, "BEGIN") {
             output.push_str(line);
             stack.push(component.to_ascii_uppercase());
-            if target_depth.is_none() && !patched && component.eq_ignore_ascii_case("VTODO") {
-                target_depth = Some(stack.len());
+            if stack.len() == 2 && component.eq_ignore_ascii_case("VTODO") {
+                if todo_index == master_index && !patched {
+                    target_depth = Some(stack.len());
+                }
+                todo_index += 1;
             }
             continue;
         }
@@ -572,6 +579,275 @@ pub fn patch_vtodo_completion(
         ));
     }
     Ok(output)
+}
+
+fn unique_master_index(calendar: &Calendar) -> Result<usize, ICalendarParseError> {
+    if !calendar
+        .components
+        .iter()
+        .any(|component| component.as_todo().is_some())
+    {
+        return Ok(0);
+    }
+    let mut masters = calendar
+        .components
+        .iter()
+        .filter_map(|component| component.as_todo())
+        .enumerate()
+        .filter(|(_, todo)| !todo.properties().contains_key("RECURRENCE-ID"));
+    let Some((index, _)) = masters.next() else {
+        return Err(ICalendarParseError::new(
+            "resource requires a unique VTODO master",
+        ));
+    };
+    if masters.next().is_some() {
+        return Err(ICalendarParseError::new(
+            "resource requires a unique VTODO master",
+        ));
+    }
+    Ok(index)
+}
+
+/// Patch requested fields without reserializing unrelated calendar content.
+pub fn patch_vtodo_fields(
+    source: &str,
+    edit: &super::models::TaskFieldEdit,
+) -> Result<String, ICalendarParseError> {
+    patch_vtodo_fields_in_zone(source, edit, LocalZone::System)
+}
+
+fn patch_vtodo_fields_in_zone(
+    source: &str,
+    edit: &super::models::TaskFieldEdit,
+    zone: LocalZone,
+) -> Result<String, ICalendarParseError> {
+    let calendar = source
+        .parse::<Calendar>()
+        .map_err(|_| ICalendarParseError::new("invalid iCalendar resource"))?;
+    let master_index = unique_master_index(&calendar)?;
+    let todo = calendar
+        .components
+        .iter()
+        .filter_map(|component| component.as_todo())
+        .nth(master_index);
+    let due = if let Some(date) = &edit.due_date {
+        let todo = todo.ok_or_else(|| {
+            ICalendarParseError::new("iCalendar resource does not contain a VTODO")
+        })?;
+        Some(replacement_due(
+            todo.properties().get("DUE"),
+            todo.properties().get("DTSTART"),
+            date,
+            zone,
+        )?)
+    } else {
+        None
+    };
+    let mut todo_index = 0;
+    if edit
+        .title
+        .as_ref()
+        .is_some_and(|title| title.trim().is_empty())
+    {
+        return Err(ICalendarParseError::new("task title must not be blank"));
+    }
+    let ending = if source.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let mut output = String::with_capacity(source.len());
+    let mut depth = 0usize;
+    let mut target = None;
+    let mut patched = false;
+    let mut skipping = false;
+    for line in source.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\r', '\n']);
+        let continuation = content.starts_with([' ', '\t']);
+        if continuation && skipping {
+            continue;
+        }
+        if !continuation {
+            skipping = false;
+        }
+        if let Some(component) = component_marker(content, "BEGIN") {
+            depth += 1;
+            if depth == 2 && component.eq_ignore_ascii_case("VTODO") {
+                if !patched && todo_index == master_index {
+                    target = Some(depth);
+                }
+                todo_index += 1;
+            }
+        } else if let Some(component) = component_marker(content, "END") {
+            if target == Some(depth) && component.eq_ignore_ascii_case("VTODO") {
+                if let Some(title) = &edit.title {
+                    let escaped = title
+                        .replace('\\', "\\\\")
+                        .replace("\r\n", "\n")
+                        .replace('\r', "\n")
+                        .replace('\n', "\\n")
+                        .replace(';', "\\;")
+                        .replace(',', "\\,");
+                    let property = format!("SUMMARY:{escaped}");
+                    let mut bytes = 0;
+                    for ch in property.chars() {
+                        if bytes + ch.len_utf8() > 75 {
+                            output.push_str(ending);
+                            output.push(' ');
+                            bytes = 1;
+                        }
+                        output.push(ch);
+                        bytes += ch.len_utf8();
+                    }
+                    output.push_str(ending);
+                }
+                if let Some(priority) = edit.priority {
+                    output.push_str(&format!("PRIORITY:{}{ending}", priority.to_ical()));
+                }
+                if let Some(due) = &due {
+                    output.push_str(due);
+                    output.push_str(ending);
+                }
+                target = None;
+                patched = true;
+            }
+            depth = depth.saturating_sub(1);
+        } else if target == Some(depth)
+            && !continuation
+            && property_name(content).is_some_and(|name| {
+                (edit.title.is_some() && name.eq_ignore_ascii_case("SUMMARY"))
+                    || (edit.priority.is_some() && name.eq_ignore_ascii_case("PRIORITY"))
+                    || (edit.due_date.is_some() && name.eq_ignore_ascii_case("DUE"))
+            })
+        {
+            skipping = true;
+            continue;
+        }
+        output.push_str(line);
+    }
+    if !patched {
+        return Err(ICalendarParseError::new(
+            "iCalendar resource does not contain a VTODO",
+        ));
+    }
+    Ok(output)
+}
+
+fn replacement_due(
+    original: Option<&Property>,
+    start: Option<&Property>,
+    requested: &str,
+    zone: LocalZone,
+) -> Result<String, ICalendarParseError> {
+    let selected = NaiveDate::parse_from_str(requested, "%Y-%m-%d")
+        .map_err(|_| ICalendarParseError::new("invalid due date; use YYYY-MM-DD"))?;
+    if selected.format("%Y-%m-%d").to_string() != requested {
+        return Err(ICalendarParseError::new("invalid due date; use YYYY-MM-DD"));
+    }
+    let (line, candidate) = match original.map(parse_typed_calendar_value).transpose()? {
+        None | Some(CalendarValue::Date { .. }) => (
+            format!("DUE;VALUE=DATE:{}", selected.format("%Y%m%d")),
+            ParsedCalendarValue::Date(selected),
+        ),
+        Some(CalendarValue::DateTime {
+            value,
+            is_utc,
+            timezone_id,
+            ..
+        }) => {
+            let original_naive =
+                NaiveDateTime::parse_from_str(value.trim_end_matches(['Z', 'z']), "%Y%m%dT%H%M%S")
+                    .map_err(|_| ICalendarParseError::new("invalid due time"))?;
+            let named = timezone_id
+                .as_ref()
+                .map(|id| id.parse::<Tz>())
+                .transpose()
+                .map_err(|_| ICalendarParseError::new("unsupported due timezone"))?;
+            let original_instant = match parse_calendar_value(original.unwrap(), zone)? {
+                ParsedCalendarValue::Instant(value) => value,
+                _ => unreachable!(),
+            };
+            // Search nearby represented days: timezone offsets can move the local
+            // date across either boundary. Never shift the original wall time.
+            let mut candidates = Vec::new();
+            for delta in -2..=2 {
+                let Some(day) = selected.checked_add_signed(chrono::Duration::days(delta)) else {
+                    continue;
+                };
+                let naive = day.and_time(original_naive.time());
+                let instants = if is_utc {
+                    vec![Utc.from_utc_datetime(&naive)]
+                } else if let Some(tz) = named {
+                    local_instants(tz.from_local_datetime(&naive))
+                } else {
+                    match zone {
+                        LocalZone::System => local_instants(Local.from_local_datetime(&naive)),
+                        LocalZone::Named(tz) => local_instants(tz.from_local_datetime(&naive)),
+                    }
+                };
+                // RFC 5545 TZID/floating strings cannot encode a fold bit:
+                // only the earlier overlap instant survives serialization.
+                // Retaining a later offset is therefore not representable here.
+                for instant in instants.into_iter().take(1) {
+                    if local_date(instant, zone) == selected {
+                        let offset = instant
+                            .naive_utc()
+                            .signed_duration_since(naive)
+                            .num_seconds();
+                        let old_offset = original_instant
+                            .naive_utc()
+                            .signed_duration_since(original_naive)
+                            .num_seconds();
+                        candidates.push((offset != old_offset, instant, naive));
+                    }
+                }
+            }
+            candidates.sort_by_key(|(different_offset, instant, _)| (*different_offset, *instant));
+            let (_, instant, naive) = candidates.into_iter().next().ok_or_else(|| {
+                ICalendarParseError::new("due time cannot be preserved on selected local day")
+            })?;
+            let declaration = if is_utc {
+                "DUE".to_string()
+            } else if let Some(id) = timezone_id {
+                format!("DUE;TZID={id}")
+            } else {
+                "DUE".to_string()
+            };
+            (
+                format!(
+                    "{declaration}:{}{suffix}",
+                    naive.format("%Y%m%dT%H%M%S"),
+                    suffix = if is_utc { "Z" } else { "" }
+                ),
+                ParsedCalendarValue::Instant(instant),
+            )
+        }
+    };
+    if let Some(start) = start {
+        let valid = match (parse_calendar_value(start, zone)?, candidate) {
+            (ParsedCalendarValue::Date(start), ParsedCalendarValue::Date(due)) => due > start,
+            (ParsedCalendarValue::Instant(start), ParsedCalendarValue::Instant(due)) => due > start,
+            _ => false,
+        };
+        if !valid {
+            return Err(ICalendarParseError::new(
+                "due date must match DTSTART type and follow DTSTART",
+            ));
+        }
+    }
+    Ok(line)
+}
+
+fn local_instants<T: TimeZone>(
+    result: LocalResult<chrono::DateTime<T>>,
+) -> Vec<chrono::DateTime<Utc>> {
+    match result {
+        LocalResult::None => Vec::new(),
+        LocalResult::Single(value) => vec![value.with_timezone(&Utc)],
+        LocalResult::Ambiguous(first, second) => {
+            vec![first.with_timezone(&Utc), second.with_timezone(&Utc)]
+        }
+    }
 }
 
 fn component_marker<'a>(line: &'a str, marker: &str) -> Option<&'a str> {
@@ -920,6 +1196,248 @@ mod tests {
             output.push_str(line);
         }
         output
+    }
+
+    #[test]
+    fn field_patch_preserves_content_and_folds_unicode() {
+        use super::super::models::TaskFieldEdit;
+        let title = format!("comma, semi; slash\\ newline\n{}", "界".repeat(80));
+        let edit = TaskFieldEdit {
+            title: Some(title.clone()),
+            priority: None,
+            ..Default::default()
+        };
+        let patched = patch_vtodo_fields(COMPLEX_TASK, &edit).unwrap();
+        assert_eq!(
+            extract_raw_components(&patched, "VEVENT"),
+            extract_raw_components(COMPLEX_TASK, "VEVENT")
+        );
+        assert_eq!(
+            extract_raw_components(&patched, "VTIMEZONE"),
+            extract_raw_components(COMPLEX_TASK, "VTIMEZONE")
+        );
+        assert_eq!(
+            extract_raw_components(&patched, "VALARM"),
+            extract_raw_components(COMPLEX_TASK, "VALARM")
+        );
+        let unfolded = patched.replace("\r\n ", "");
+        assert!(unfolded.contains(&format!(
+                "SUMMARY:{}",
+                title
+                    .replace('\\', "\\\\")
+                    .replace('\n', "\\n")
+                    .replace(';', "\\;")
+                    .replace(',', "\\,")
+            )));
+        for line in patched
+            .lines()
+            .filter(|line| line.starts_with("SUMMARY:") || line.starts_with(' '))
+        {
+            assert!(line.len() <= 75);
+        }
+        assert_eq!(
+            patch_vtodo_fields(COMPLEX_TASK, &TaskFieldEdit::default()).unwrap(),
+            COMPLEX_TASK
+        );
+        assert!(
+            patch_vtodo_fields(
+                COMPLEX_TASK,
+                &TaskFieldEdit {
+                    title: Some(" \n\t".into()),
+                    ..Default::default()
+                }
+            )
+            .is_err()
+        );
+        for (priority, value) in [
+            (TaskPriority::DoNow, 1),
+            (TaskPriority::Urgent, 2),
+            (TaskPriority::High, 3),
+            (TaskPriority::Medium, 5),
+            (TaskPriority::Low, 9),
+        ] {
+            let patched = patch_vtodo_fields(
+                COMPLEX_TASK,
+                &TaskFieldEdit {
+                    title: None,
+                    priority: Some(priority),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert!(patched.contains(&format!("PRIORITY:{value}\r\n")));
+        }
+    }
+
+    #[test]
+    fn due_edits_preserve_time_and_normalize_requested_day() {
+        use super::super::models::TaskFieldEdit;
+        let edit = TaskFieldEdit {
+            due_date: Some("2026-07-21".into()),
+            ..Default::default()
+        };
+        for (due, zone, expected) in [
+            ("DUE:20260701T230000Z", "Asia/Tokyo", "DUE:20260720T230000Z"),
+            (
+                "DUE:20260701T010000Z",
+                "America/Los_Angeles",
+                "DUE:20260722T010000Z",
+            ),
+            (
+                "DUE;TZID=America/New_York:20260701T230000",
+                "Asia/Tokyo",
+                "DUE;TZID=America/New_York:20260720T230000",
+            ),
+            ("DUE:20260701T123456", "Asia/Tokyo", "DUE:20260721T123456"),
+        ] {
+            let source = format!(
+                "BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:one\r\n{due}\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+            );
+            let zone = LocalZone::Named(zone.parse().unwrap());
+            let patched = patch_vtodo_fields_in_zone(&source, &edit, zone).unwrap();
+            assert!(patched.contains(expected), "{patched}");
+            let parsed = parse_vtodo_resource_in_zone(
+                &patched,
+                &collection(),
+                &resource("one.ics"),
+                "Work",
+                None,
+                zone,
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(parsed.task.unwrap().due_date.as_deref(), Some("2026-07-21"));
+        }
+        for (due, selected, succeeds, expected) in [
+            (
+                "DUE;TZID=America/New_York:20260301T023000",
+                "2026-03-08",
+                false,
+                "",
+            ),
+            (
+                "DUE;TZID=Unsupported/Zone:20260301T023000",
+                "2026-03-09",
+                false,
+                "",
+            ),
+            (
+                "DUE;TZID=America/New_York:20261001T013000",
+                "2026-11-01",
+                true,
+                "DUE;TZID=America/New_York:20261101T013000",
+            ),
+        ] {
+            let source = format!(
+                "BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:one\r\n{due}\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+            );
+            let edit = TaskFieldEdit {
+                due_date: Some(selected.into()),
+                ..Default::default()
+            };
+            let result = patch_vtodo_fields_in_zone(
+                &source,
+                &edit,
+                LocalZone::Named("America/New_York".parse().unwrap()),
+            );
+            assert_eq!(result.is_ok(), succeeds);
+            if let Ok(patched) = result {
+                assert!(patched.contains(expected));
+            }
+        }
+        let ny: Tz = "America/New_York".parse().unwrap();
+        let ambiguous = NaiveDateTime::parse_from_str("20261101T013000", "%Y%m%dT%H%M%S").unwrap();
+        let instants = local_instants(ny.from_local_datetime(&ambiguous));
+        assert_eq!(instants.len(), 2);
+        assert!(instants[0] < instants[1]);
+        for declaration in ["DUE;TZID=America/New_York", "DUE"] {
+            let source = format!(
+                "BEGIN:VCALENDAR\r\nBEGIN:VTODO\r\nUID:overlap\r\n{declaration}:20261115T013000\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+            );
+            let overlap_edit = TaskFieldEdit {
+                due_date: Some("2026-11-01".into()),
+                ..Default::default()
+            };
+            let patched =
+                patch_vtodo_fields_in_zone(&source, &overlap_edit, LocalZone::Named(ny)).unwrap();
+            let calendar = patched.parse::<Calendar>().unwrap();
+            let todo = calendar
+                .components
+                .iter()
+                .find_map(|c| c.as_todo())
+                .unwrap();
+            let ParsedCalendarValue::Instant(actual) =
+                parse_calendar_value(todo.properties().get("DUE").unwrap(), LocalZone::Named(ny))
+                    .unwrap()
+            else {
+                panic!("expected instant")
+            };
+            // A fold bit cannot be serialized in TZID/floating iCalendar text.
+            assert_eq!(actual, instants[0]);
+            let incompatible =
+                source.replace("UID:overlap", "UID:overlap\r\nDTSTART:20261101T060000Z");
+            assert!(
+                patch_vtodo_fields_in_zone(&incompatible, &overlap_edit, LocalZone::Named(ny))
+                    .is_err()
+            );
+        }
+        let recurring =
+            patch_vtodo_fields_in_zone(COMPLEX_TASK, &edit, LocalZone::Named(chrono_tz::UTC))
+                .unwrap();
+        for component in ["VALARM", "VTIMEZONE", "VEVENT"] {
+            assert_eq!(
+                extract_raw_components(&recurring, component),
+                extract_raw_components(COMPLEX_TASK, component)
+            );
+        }
+        assert!(recurring.contains("RRULE:FREQ=WEEKLY;COUNT=8\r\n"));
+    }
+
+    #[test]
+    fn recurrence_master_is_selected_after_exception() {
+        use super::super::models::TaskFieldEdit;
+        let exception = "BEGIN:VTODO\r\nUID:recurring\r\nRECURRENCE-ID:20260720T090000Z\r\nSUMMARY:Exception\r\nEND:VTODO\r\n";
+        let master =
+            "BEGIN:VTODO\r\nUID:recurring\r\nSUMMARY:Master\r\nRRULE:FREQ=DAILY\r\nEND:VTODO\r\n";
+        let source =
+            format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{exception}{master}END:VCALENDAR\r\n");
+        let parsed = parse_vtodo_resource(
+            &source,
+            &collection(),
+            &resource("master.ics"),
+            "Work",
+            None,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(parsed.task.unwrap().title, "Master");
+        let patched = patch_vtodo_fields(
+            &source,
+            &TaskFieldEdit {
+                title: Some("Edited".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(patched.contains(exception));
+        assert!(patched.contains("SUMMARY:Edited\r\n"));
+        let rescheduled = patch_vtodo_fields(
+            &source,
+            &TaskFieldEdit {
+                due_date: Some("2026-07-21".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(rescheduled.contains(exception));
+        assert!(rescheduled.contains("RRULE:FREQ=DAILY\r\n"));
+        assert!(rescheduled.contains("DUE;VALUE=DATE:20260721\r\n"));
+        let completed = patch_vtodo_completion(&source, true, Utc::now()).unwrap();
+        assert!(completed.contains(exception));
+        let ambiguous = source.replace(exception, master);
+        assert!(patch_vtodo_fields(&ambiguous, &TaskFieldEdit::default()).is_err());
+        let exception_only = source.replace(master, "");
+        assert!(patch_vtodo_completion(&exception_only, true, Utc::now()).is_err());
     }
 
     #[test]

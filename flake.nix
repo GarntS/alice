@@ -37,6 +37,8 @@
             gtk-layer-shell
             harfbuzz
             libepoxy
+            libglvnd
+            mesa
             libxkbcommon
             pango
             stdenv.cc.cc.lib
@@ -69,6 +71,10 @@
               export CXX=${pkgs.clang}/bin/clang++
               export CMAKE_C_COMPILER="$CC"
               export CMAKE_CXX_COMPILER="$CXX"
+              # GTK/libepoxy dlopen EGL. Include a Mesa vendor matching this
+              # shell's libc, as the host driver may use a newer Nixpkgs libc.
+              # Keep host vendors available as well (e.g. proprietary NVIDIA).
+              export __EGL_VENDOR_LIBRARY_DIRS="${pkgs.mesa}/share/glvnd/egl_vendor.d:/run/opengl-driver/share/glvnd/egl_vendor.d''${__EGL_VENDOR_LIBRARY_DIRS:+:$__EGL_VENDOR_LIBRARY_DIRS}"
               export XDG_CACHE_HOME="$PWD/.cache"
               export PUB_CACHE="$PWD/.pub-cache"
               export CARGO_HOME="$PWD/.cargo-home"

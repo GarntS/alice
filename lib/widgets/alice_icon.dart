@@ -15,6 +15,10 @@ class AliceIconDescriptor {
 class AliceIcons {
   const AliceIcons._();
 
+  static const pencil = AliceIconDescriptor(
+    regular: PhosphorIconsRegular.pencilSimple,
+    duotone: PhosphorIconsDuotone.pencilSimple,
+  );
   static const clock = AliceIconDescriptor(
     regular: PhosphorIconsRegular.clock,
     duotone: PhosphorIconsDuotone.clock,

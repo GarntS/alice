@@ -27,7 +27,7 @@
 // Section: imports
 
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -788397993;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2125264212;
 
 // Section: executor
 
@@ -247,6 +247,53 @@ fn wire__crate__api__dismiss_notification_impl(
                         let output_ok = crate::api::dismiss_notification(api_id)?;
                         Ok(output_ok)
                     })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__edit_caldav_task_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "edit_caldav_task",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_identity =
+                <crate::caldav::models::TaskResourceIdentity>::sse_decode(&mut deserializer);
+            let api_title = <Option<String>>::sse_decode(&mut deserializer);
+            let api_priority =
+                <Option<crate::caldav::models::TaskPriority>>::sse_decode(&mut deserializer);
+            let api_due_date = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::edit_caldav_task(
+                            api_identity,
+                            api_title,
+                            api_priority,
+                            api_due_date,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
                 )
             }
         },
@@ -2061,6 +2108,19 @@ impl SseDecode for Option<crate::api::PanelCommand> {
     }
 }
 
+impl SseDecode for Option<crate::caldav::models::TaskPriority> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::caldav::models::TaskPriority>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u16> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2638,26 +2698,27 @@ fn pde_ffi_dispatcher_primary_impl(
         4 => wire__crate__api__disconnect_bluetooth_device_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__dismiss_all_notifications_impl(port, ptr, rust_vec_len, data_len),
         6 => wire__crate__api__dismiss_notification_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__execute_power_action_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__fetch_calendar_events_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__focus_workspace_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__invoke_notification_action_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__load_config_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__load_tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__mark_notification_read_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__refresh_tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__request_bluetooth_scan_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__request_caldav_refresh_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__respond_to_bluetooth_prompt_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__seek_media_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__select_tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__send_media_action_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__send_tray_action_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__set_caldav_task_completed_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__watch_bar_snapshots_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__watch_bar_view_lifecycle_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__watch_panel_commands_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__edit_caldav_task_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__execute_power_action_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__fetch_calendar_events_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__focus_workspace_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__invoke_notification_action_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__load_config_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__load_tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__mark_notification_read_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__refresh_tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__request_bluetooth_scan_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__request_caldav_refresh_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__respond_to_bluetooth_prompt_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__seek_media_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__select_tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__send_media_action_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__send_tray_action_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__set_caldav_task_completed_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__watch_bar_snapshots_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__watch_bar_view_lifecycle_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__watch_panel_commands_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4808,6 +4869,16 @@ impl SseEncode for Option<crate::api::PanelCommand> {
     }
 }
 
+impl SseEncode for Option<crate::caldav::models::TaskPriority> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::caldav::models::TaskPriority>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u16> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5276,7 +5347,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -5300,7 +5371,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
+    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

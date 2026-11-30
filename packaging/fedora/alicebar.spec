@@ -4,7 +4,7 @@
 %undefine _annotated_build
 
 Name:       alicebar
-Version:    %{?alicebar_version}%{!?alicebar_version:2026.2.1}
+Version:    %{?alicebar_version}%{!?alicebar_version:2026.2.2}
 Release:    1%{?dist}
 Summary:    Flutter-based Wayland bar/shell for wlroots compositors
 License:    GPL-3.0-only
@@ -67,8 +67,8 @@ install -Dm755 packaging/alicebar.sh %{buildroot}/usr/bin/alicebar
 /usr/bin/alicebar
 
 %changelog
-* Tue Aug 25 2026 Maintainer <maintainer@example.com> - 2026.2.1-1
-- Release 2026.2.1
+* Tue Aug 25 2026 Maintainer <maintainer@example.com> - 2026.2.2-1
+- Release 2026.2.2
 
 * Tue Jul 21 2026 Maintainer <maintainer@example.com> - 1.4.0-1
 - Release 1.4.0

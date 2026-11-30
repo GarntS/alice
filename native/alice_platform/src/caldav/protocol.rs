@@ -9,7 +9,7 @@ use super::{
     CalDavCollection, EventWindow, LosslessCalDavResource, canonicalize_href,
     client::{CalDavClient, CalDavClientError, validate_safe_xml},
     collection_url_key,
-    ical::{parse_caldav_resource, patch_vtodo_completion},
+    ical::{parse_caldav_resource, patch_vtodo_completion, patch_vtodo_fields},
 };
 
 const DISCOVER_PRINCIPAL_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -259,6 +259,30 @@ impl CalDavClient {
         completed_at: chrono::DateTime<chrono::Utc>,
         collection_name: &str,
     ) -> Result<LosslessCalDavResource, CalDavClientError> {
+        self.mutate_task_resource(resource, collection_name, |source| {
+            patch_vtodo_completion(source, completed, completed_at)
+        })
+        .await
+    }
+
+    pub async fn mutate_task_fields(
+        &self,
+        resource: &LosslessCalDavResource,
+        edit: &super::TaskFieldEdit,
+        collection_name: &str,
+    ) -> Result<LosslessCalDavResource, CalDavClientError> {
+        self.mutate_task_resource(resource, collection_name, |source| {
+            patch_vtodo_fields(source, edit)
+        })
+        .await
+    }
+
+    async fn mutate_task_resource(
+        &self,
+        resource: &LosslessCalDavResource,
+        collection_name: &str,
+        patch: impl Fn(&str) -> Result<String, super::ical::ICalendarParseError>,
+    ) -> Result<LosslessCalDavResource, CalDavClientError> {
         let url =
             canonicalize_protocol_href(self.principal_url(), &resource.identity.resource_href)?;
         let mut latest = resource.clone();
@@ -267,7 +291,7 @@ impl CalDavClient {
                 .etag
                 .as_deref()
                 .ok_or_else(|| CalDavClientError::new("CalDAV task has no ETag"))?;
-            let patched = patch_vtodo_completion(&latest.icalendar, completed, completed_at)
+            let patched = patch(&latest.icalendar)
                 .map_err(|error| CalDavClientError::new(error.to_string()))?;
             let request = self
                 .request(Method::PUT, url.clone())?
